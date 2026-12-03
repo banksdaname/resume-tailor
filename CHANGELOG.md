@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.5
+
+- **Your degree no longer shows up in Skills.** A degree such as "BS Mechanical Engineer" was sometimes added to the Skills section even though it is already under Education. Degrees are now kept out of the skill chips and out of the finished résumé's Skills list, and the AI is told to leave them in Education. Tools like "MS Excel" are not affected.
+
 ## 1.12.4
 
 - **The panel works on MyGreenhouse.** On my.greenhouse.io the panel sometimes showed up unstyled at the left edge, with no background and nothing to scroll or click through. Its styling now loads in a way strict sites can't block, so it opens on the right like everywhere else.
