@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Résumé Tailor
 // @namespace    banksdaname
-// @version      1.12.5
+// @version      1.12.6
 // @updateURL    https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @downloadURL  https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @description  Tailor your résumé to any job posting. Styled PDF + ATS plain text, plus a matching cover letter.
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var SCRIPT_VERSION = '1.12.5';
+  var SCRIPT_VERSION = '1.12.6';
 
   /* ============ LinkedIn paste helper — runs only on linkedin.com/in/* pages
      opened by the "Grab from LinkedIn" button (identified by #rt_grab).
@@ -908,6 +908,9 @@
 
   launch.querySelector('.rt-x').addEventListener('click', function(e) {
     e.stopPropagation();
+    // The bubble's X means "put this away": if the panel happens to be open
+    // beside it (a page can leave the bubble showing), close that too.
+    if (root.classList.contains('open')) { closePanel(); }
     setSolid(false);
   });
   rt$('rt-close').addEventListener('click', closePanel);

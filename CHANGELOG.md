@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.6
+
+- **The bubble's X now closes the panel too.** If the panel was open and you clicked the X on the RT bubble, the bubble only turned grey and the panel stayed on screen. The X now closes the panel (if it is open) and greys the bubble.
+
 ## 1.12.5
 
 - **Your degree no longer shows up in Skills.** A degree such as "BS Mechanical Engineer" was sometimes added to the Skills section even though it is already under Education. Degrees are now kept out of the skill chips and out of the finished résumé's Skills list, and the AI is told to leave them in Education. Tools like "MS Excel" are not affected.
