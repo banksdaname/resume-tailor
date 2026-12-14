@@ -11,3 +11,6 @@ CLAUDE.local.md
 
 # Personal résumé PDFs used for testing
 *.pdf
+
+# Built skill package (node tools/build-rt-skill.js)
+rt-skill.zip

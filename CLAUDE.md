@@ -9,6 +9,7 @@ using raw `fetch` (no SDK). The Worker also logs call metadata to Cloudflare D1.
   top of `cloudflare-worker-proxy.js`. This is the single source of truth. The
   userscript fetches it on `GET`. Don't re-add hardcoded model lists to the
   userscript (its `FALLBACK_CONFIG` is intentionally a short starter list).
+- **/rt Claude skill:** `skills/rt/` (`SKILL.md` + generated `scripts/render.js`). Rebuild with `node tools/build-rt-skill.js` after any template or ATS-text change; it also writes `rt-skill.zip` (git-ignored) for upload to claude.ai.
 - **Release checklist:** `RELEASING.md`. **Upgrade guide for users:** README →
   "Updating from an earlier version".
 

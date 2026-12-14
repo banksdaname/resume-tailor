@@ -212,6 +212,18 @@ After **Tailor my résumé**, click **Write a cover letter →** at the bottom o
 - **Your letterhead & signature** is saved once and reused on every letter. The letterhead fills itself from your last Build. For the signature, either **Draw it** with a mouse, finger or pen (each stroke is smoothed when you lift), or **Type it in script** and pick one of three script styles (Neat, Handwritten, Flourish). Either way it prints in blue ink above your typed name. Untick **Sign the PDF** to leave it off.
 - **Export PDF** prints a plain letter with the same header as the Parser-friendly résumé (file name ends in `_Cover_Letter`). **Text · copy** gives the plain-text version for pasting into an application.
 
+## Using it as a Claude skill (no API credits)
+
+`skills/rt/` is a chat version of the tailor. It runs on your Claude plan instead of the API, so it doesn't use API credits. It works in claude.ai, the Claude Chrome extension and Claude Code.
+
+1. Download `rt-skill.zip`, or build it from the repo with `node tools/build-rt-skill.js`.
+2. In claude.ai, go to **Settings → Capabilities → Skills** and upload the zip.
+3. Run `/rt` on a job posting. Options: a style (`parser`, the default, or `editorial`, `slate`, `blueprint`, `bold`) and a résumé source (`pdf`, `text`, `gdoc`, `linkedin`; the first one named is the primary), e.g. `/rt linkedin` or `/rt slate pdf`.
+
+The model is whatever the chat is set to. In the Chrome extension, `/rt` reads the job posting (and your LinkedIn profile) straight from the browser. It gives you the match score, suggestions and ATS text there. The styled PDF needs code execution, so run `/rt build` in claude.ai or Claude Code for that.
+
+The skill's PDF styles are copied from the userscript, so rebuild the skill after changing a template.
+
 ## Known limitations
 
 - On a résumé long enough to span two pages, each style's sidebar background currently only renders on page 1; page 2's sidebar content appears on a plain background. Chrome's print engine has inconsistent support for the CSS features that would be the standard fix for this. This affects all four PDF styles.
