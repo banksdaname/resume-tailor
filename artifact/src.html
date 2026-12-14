@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résumé tailor</title>
+<meta name="claude:search" content="A résumé tailoring tool. Save your résumé once from a PDF, pasted text or a LinkedIn profile, paste a job posting, and Claude scores the match and suggests honest edits you switch on or off. It then builds a tailored résumé in one of five print styles with a live preview, plus plain ATS text to copy. Also called a CV tailor or job application helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#0d0d0d,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#2e2e2e);--card:light-dark(#f6f6f6,#171717);--mint:#b8f5d0;--mint-ink:light-dark(#0d3b22,#b8f5d0);--bad:light-dark(#a3261b,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,44px)}
+h2{font-size:24px}
+h3{font-size:15px;font-family:Inter,sans-serif;font-weight:600;margin:18px 0 8px}
+p{margin:6px 0}
+.band{padding:clamp(20px,4vw,40px) max(4vw,16px)}
+.top{background:var(--mint);color:#0d0d0d}
+.top p{color:#0d3b22;max-width:60ch}
+.wrap{max-width:900px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1 1 200px}
+section{border-top:1px solid var(--line)}
+section.off{opacity:.45;pointer-events:none}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.note{color:var(--soft);font-size:14px}
+.err{color:var(--bad);font-size:14px;white-space:pre-wrap}
+label{font-size:14px;font-weight:600;display:block;margin:12px 0 4px}
+textarea,input[type=text],select{width:100%;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:120px;resize:vertical}
+textarea.small{min-height:64px}
+select{min-height:44px}
+:focus-visible{outline:3px solid #2bbf74;outline-offset:2px}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.go{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+.file input{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tabs button{min-height:40px;border-color:var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prim{font-size:14px;display:flex;gap:6px;align-items:center;margin-top:8px}
+.prim input{width:20px;height:20px}
+.saved{background:var(--card);border-radius:10px;padding:12px 14px;margin-top:12px}
+.meter{margin:14px 0 6px;height:14px;border-radius:7px;background:var(--card);position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:7px}
+.meter b{position:absolute;inset:0 auto 0 0;background:#2bbf74;border-radius:7px;transition:width .2s}
+@media (prefers-reduced-motion:reduce){.meter b{transition:none}}
+.score{font:700 40px/1 "Space Grotesk",sans-serif}
+.score small{font:500 16px Inter,sans-serif;color:var(--soft)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.tag.miss{border-color:var(--bad);color:var(--bad)}
+.tag.done{background:var(--mint);color:#0d3b22;border-color:var(--mint)}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:8px}
+.item.skip{opacity:.55}
+.item .meta{font-size:13px;color:var(--soft);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gain{font-weight:600;color:var(--mint-ink)}
+.was{font-size:14px;color:var(--soft);text-decoration:line-through;margin:6px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
+.seg button{border:0;border-radius:0;min-height:36px;padding:0 14px;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{min-height:36px;padding:0 12px;font-size:14px;font-weight:500;border-color:var(--line)}
+.chip.on{background:var(--mint);color:#0d3b22;border-color:var(--mint)}
+.why{font-size:13px;color:var(--soft);margin-top:4px}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+.sheet .pg{width:816px;transform-origin:0 0;color:#111}
+pre{white-space:pre-wrap;background:var(--card);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+.busy{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.busy{animation:none}}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Résumé tailor</h1>
+    <p>Paste a job, switch suggestions on or off, and get a tailored résumé. Runs on your Claude plan, not API credits.</p>
+    <details id="setBox">
+      <summary>Settings</summary>
+      <div class="row">
+        <div class="grow"><label for="model">Model</label>
+          <select id="model">
+            <option value="tier:default">Balanced (Claude picks)</option>
+            <option value="tier:quick">Fast (Claude picks)</option>
+            <option value="tier:complex">Strongest (Claude picks)</option>
+            <option value="claude-opus-5-5">Opus 5.5</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+            <option value="claude-haiku-5-5">Haiku 5.5</option>
+            <option value="claude-fable-5-2">Fable 5.2</option>
+          </select></div>
+        <div class="grow"><label for="effort">Effort (named models only)</label>
+          <select id="effort">
+            <option value="">Model default</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select></div>
+      </div>
+      <p class="note" id="modelUsed"></p>
+    </details>
+  </div>
+</header>
+
+<section class="band" id="s1">
+  <div class="wrap">
+    <div class="head"><h2>1. Your résumé</h2><button id="kbEdit" class="hide">Edit</button></div>
+    <div id="kbSaved" class="saved hide"></div>
+    <div id="kbForm">
+      <p class="note">Add one or more sources. The primary one is your base résumé; the others only fill gaps the job asks for. Saved privately to your account.</p>
+      <div class="tabs" role="tablist">
+        <button data-src="pdf" class="on">PDF</button>
+        <button data-src="gdoc">Text or Google Doc</button>
+        <button data-src="li">LinkedIn</button>
+      </div>
+      <div data-pane="pdf">
+        <div class="row" style="margin-top:12px"><label class="file">Choose PDF<input type="file" id="pdfIn" accept="application/pdf"></label><span class="note" id="pdfState">No file yet</span></div>
+      </div>
+      <div data-pane="gdoc" class="hide">
+        <label for="gdocIn">Paste your résumé text (from a Google Doc, Word or anywhere)</label>
+        <textarea id="gdocIn"></textarea>
+      </div>
+      <div data-pane="li" class="hide">
+        <label for="liIn">Paste your LinkedIn profile (open your profile, select all, copy), or upload its Save to PDF export here</label>
+        <textarea id="liIn"></textarea>
+        <div class="row" style="margin-top:8px"><label class="file">LinkedIn PDF<input type="file" id="liPdf" accept="application/pdf"></label><span class="note" id="liState"></span></div>
+      </div>
+      <fieldset style="border:0;padding:0;margin:12px 0 0">
+        <legend style="font-size:14px;font-weight:600">Primary source</legend>
+        <div class="row">
+          <label class="prim"><input type="radio" name="prim" value="pdf" checked> PDF</label>
+          <label class="prim"><input type="radio" name="prim" value="gdoc"> Text / Google Doc</label>
+          <label class="prim"><input type="radio" name="prim" value="li"> LinkedIn</label>
+        </div>
+      </fieldset>
+      <label for="sumIn">Your summary paragraph, word for word (optional; it is only lightly edited)</label>
+      <textarea id="sumIn" class="small"></textarea>
+      <div class="row" style="margin-top:12px"><button class="go" id="kbSave">Save résumé</button><span class="note" id="kbMsg"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band off" id="s2">
+  <div class="wrap">
+    <h2>2. The job</h2>
+    <label for="jd">Paste the job posting</label>
+    <textarea id="jd" placeholder="Title, company, responsibilities, requirements…"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="go" id="analyze">Analyze match</button>
+      <button id="stop1" class="hide">Stop</button>
+      <span class="note" id="prog1"></span>
+    </div>
+    <div class="err" id="err1"></div>
+  </div>
+</section>
+
+<section class="band off" id="s3">
+  <div class="wrap">
+    <div class="head"><h2>3. Review</h2><span class="note" id="target"></span></div>
+    <div class="row" style="align-items:flex-end;margin-top:8px">
+      <div class="score" id="score">–</div>
+      <div class="grow note" id="scoreNote"></div>
+    </div>
+    <div class="meter"><b id="mNow" style="width:0"></b><i id="mStart" style="width:0"></i></div>
+    <div class="tags" id="miss"></div>
+    <div id="review"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="go" id="build">Build résumé</button>
+      <button id="stop2" class="hide">Stop</button>
+      <span class="note" id="prog2"></span>
+    </div>
+    <div class="err" id="err2"></div>
+  </div>
+</section>
+
+<section class="band off" id="s4">
+  <div class="wrap">
+    <h2>4. Your résumé</h2>
+    <div class="row" style="margin-top:12px">
+      <div class="grow"><label for="style">Style</label>
+        <select id="style">
+          <option value="parser">Parser-friendly (for uploads)</option>
+          <option value="editorial">Editorial Warmth</option>
+          <option value="slate">Slate Professional</option>
+          <option value="blueprint">Engineering Blueprint</option>
+          <option value="bold">Bold Data-Forward</option>
+        </select></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="go" id="dlHtml">Download for PDF</button>
+      <button id="cpAts">Copy ATS text</button>
+      <button id="dlAts">Download ATS text</button>
+      <span class="note" id="outMsg"></span>
+    </div>
+    <p class="note">To make the PDF: open the downloaded file in Chrome, press Ctrl+P (Cmd+P on a Mac), choose Save as PDF, set margins to None and turn headers and footers off.</p>
+    <div class="sheet" id="sheet"></div>
+    <details style="margin-top:12px"><summary>ATS plain text</summary><pre id="ats"></pre></details>
+  </div>
+</section>
+
+<script>
+/*@@USERSCRIPT@@*/
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const TPL = { parser: buildParserHTML, editorial: buildEditorialHTML, slate: buildSlateHTML, blueprint: buildBlueprintHTML, bold: buildBoldHTML };
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('rt_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('rt_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+let D = null; // decisions
+let RESUME = null;
+let abort = null;
+const use = (name) => (window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null));
+const sampleP = use('sample');
+const dbP = use('db');
+const userP = use('user');
+const dlP = use('downloads');
+
+/* ---------- settings ---------- */
+$('model').value = LS.get('model', 'tier:default');
+$('effort').value = LS.get('effort', '');
+if (!$('model').value) $('model').value = 'tier:default';
+$('model').addEventListener('change', () => LS.set('model', $('model').value));
+$('effort').addEventListener('change', () => LS.set('effort', $('effort').value));
+$('style').value = LS.get('style', 'parser');
+if (!$('style').value) $('style').value = 'parser';
+
+/* ---------- résumé sources ---------- */
+let pdfText = '', liPdfText = '';
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hide', p.dataset.pane !== b.dataset.src));
+});
+
+let pdfLib = null;
+function loadScript(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+async function readPdf(file) {
+  if (!pdfLib) {
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    await loadScript(base + 'pdf.min.js');
+    // Web workers from other hosts are blocked here, so run pdf.js's worker on the page.
+    await loadScript(base + 'pdf.worker.min.js');
+    pdfLib = window.pdfjsLib;
+  }
+  const pdf = await pdfLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const c = await (await pdf.getPage(i)).getTextContent();
+    let line = '', lastY = null;
+    c.items.forEach((it) => {
+      const y = it.transform ? it.transform[5] : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) { out.push(line); line = ''; }
+      line += it.str + (it.hasEOL ? '\n' : '');
+      lastY = y;
+    });
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function pdfInput(inputId, stateId, setter) {
+  $(inputId).addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    $(stateId).textContent = 'Reading…';
+    try { const t = await readPdf(f); setter(t); $(stateId).textContent = '✓ ' + f.name + ' (' + t.length.toLocaleString() + ' characters)'; }
+    catch (err) { $(stateId).textContent = 'Could not read that PDF. Paste the text instead.'; }
+  });
+}
+pdfInput('pdfIn', 'pdfState', (t) => { pdfText = t; });
+pdfInput('liPdf', 'liState', (t) => { liPdfText = t; });
+
+/* ---------- saved knowledge base ---------- */
+async function kbDoc() {
+  const db = await dbP, user = await userP;
+  if (!db || !user) return null;
+  const id = await user.id();
+  return id ? db.doc('data/users/' + id + '/kb') : null;
+}
+async function loadKb() {
+  let kb = null;
+  try {
+    const doc = await kbDoc();
+    if (doc) { const snap = await doc.get(); if (snap.exists) kb = Object.assign({}, snap.data()); }
+  } catch (e) {}
+  if (!kb) kb = LS.get('kb', null);
+  if (kb && (kb.pdfText || kb.gdocText || kb.liText)) { KB = kb; showKb(); }
+}
+function showKb() {
+  const names = { pdf: 'PDF', gdoc: 'Text / Google Doc', li: 'LinkedIn' };
+  const parts = ['pdf', 'gdoc', 'li'].filter((k) => (KB[k + 'Text'] || '').trim()).map((k) =>
+    esc(names[k]) + (k === KB.primarySource ? ' (primary)' : '') + ': ' + KB[k + 'Text'].length.toLocaleString() + ' characters');
+  $('kbSaved').innerHTML = '<strong>Saved</strong><br>' + parts.join('<br>') + (KB.originalSummary ? '<br>Summary paragraph saved' : '');
+  $('kbSaved').classList.remove('hide');
+  $('kbForm').classList.add('hide');
+  $('kbEdit').classList.remove('hide');
+  $('s2').classList.remove('off');
+}
+$('kbEdit').addEventListener('click', () => {
+  $('kbForm').classList.remove('hide'); $('kbSaved').classList.add('hide'); $('kbEdit').classList.add('hide');
+  $('gdocIn').value = KB.gdocText || ''; $('liIn').value = KB.liText || ''; $('sumIn').value = KB.originalSummary || '';
+  const r = document.querySelector('input[name=prim][value="' + (KB.primarySource || 'pdf') + '"]'); if (r) r.checked = true;
+  $('pdfState').textContent = KB.pdfText ? 'Saved PDF text on file. Choose a new PDF to replace it.' : 'No file yet';
+});
+$('kbSave').addEventListener('click', async () => {
+  const old = KB || {};
+  const kb = {
+    pdfText: pdfText || old.pdfText || '',
+    gdocText: $('gdocIn').value.trim(),
+    liText: ($('liIn').value.trim() || liPdfText || ''),
+    originalSummary: $('sumIn').value.trim(),
+    primarySource: (document.querySelector('input[name=prim]:checked') || {}).value || 'pdf',
+    updatedAt: Date.now(),
+  };
+  if (!kb.pdfText && !kb.gdocText && !kb.liText) { $('kbMsg').textContent = 'Add at least one source first.'; return; }
+  if (!(kb[kb.primarySource + 'Text'] || '').trim()) { $('kbMsg').textContent = 'The primary source is empty. Pick one you added.'; return; }
+  $('kbMsg').textContent = 'Saving…';
+  let where = 'this browser';
+  try { const doc = await kbDoc(); if (doc) { await doc.set(kb); where = 'your account'; } } catch (e) {}
+  LS.set('kb', kb);
+  KB = kb; pdfText = ''; liPdfText = '';
+  $('kbMsg').textContent = '';
+  showKb();
+  $('kbSaved').insertAdjacentHTML('beforeend', '<br><span class="note">Saved to ' + where + '.</span>');
+});
+
+/* ---------- asking Claude ---------- */
+function sampleOpts(onText) {
+  const m = $('model').value, eff = $('effort').value;
+  const o = { onText, signal: abort.signal, cache: false };
+  if (m.startsWith('tier:')) o.modelTier = m.slice(5);
+  else { o.model = m; o.modelTier = 'complex'; if (eff) o.effort = eff; }
+  return o;
+}
+function parseJson(text) {
+  let s = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('Claude did not return the expected data. Try again.');
+  return JSON.parse(s.slice(a, b + 1));
+}
+async function ask(system, user, progEl) {
+  const sample = await sampleP;
+  if (!sample) throw new Error('Asking Claude is not available here. Open this page in claude.ai while signed in.');
+  const input = 'INSTRUCTIONS:\n' + system + '\n\n' + user;
+  const t0 = Date.now();
+  const res = await sample(input, sampleOpts(({ text }) => {
+    progEl.textContent = text ? 'Writing… ' + text.length.toLocaleString() + ' characters' : 'Thinking… ' + Math.round((Date.now() - t0) / 1000) + 's';
+  }));
+  if (res.modelApplied) $('modelUsed').textContent = 'Last run used ' + res.modelApplied + '.';
+  if (res.truncated) throw new Error('The answer was cut off before it finished. Try again, or pick a stronger model in Settings.');
+  return parseJson(res.text);
+}
+function errText(e) {
+  if (!e) return 'Something went wrong.';
+  if (e.name === 'AbortError' || e.code === 'aborted') return 'Stopped.';
+  if (e.code === 'not_granted') return 'Claude access was not allowed. Reload and allow it to use the tailor.';
+  if (e.code === 'rate_limited') return 'You have hit a usage limit. Wait a bit, then try again.';
+  return e.message || String(e);
+}
+function running(btn, stop, on) {
+  btn.disabled = on;
+  stop.classList.toggle('hide', !on);
+  if (on) { abort = new AbortController(); btn.dataset.label = btn.textContent; btn.innerHTML = '<span class="busy"></span> Working'; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; }
+}
+$('stop1').addEventListener('click', () => abort && abort.abort());
+$('stop2').addEventListener('click', () => abort && abort.abort());
+
+/* ---------- analyze ---------- */
+$('jd').value = LS.get('jd', '');
+$('jd').addEventListener('input', () => LS.set('jd', $('jd').value));
+$('analyze').addEventListener('click', async () => {
+  const jd = $('jd').value.trim();
+  $('err1').textContent = '';
+  if (!KB) { $('err1').textContent = 'Save your résumé first.'; return; }
+  if (jd.length < 80) { $('err1').textContent = 'Paste the full job posting first.'; return; }
+  running($('analyze'), $('stop1'), true);
+  try {
+    const a = await ask(SYS_A, analyzePrompt(jd), $('prog1'));
+    (a.newBulletPrompts || []).forEach((n) => { n.phrasingIfYes = normalizePlaceholders(n.phrasingIfYes); });
+    ANALYSIS = a;
+    initDecisions(a);
+    renderReview();
+    $('s3').classList.remove('off');
+    $('prog1').textContent = '';
+    $('s3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('err1').textContent = errText(e); $('prog1').textContent = ''; }
+  running($('analyze'), $('stop1'), false);
+});
+
+/* ---------- review ---------- */
+function n(x) { x = parseInt(x, 10); return isFinite(x) && x > 0 ? x : 0; }
+function initDecisions(a) {
+  D = { titles: {}, bullets: {}, news: {}, keep: new Set(), add: new Set() };
+  (a.titleSuggestions || []).forEach((t, i) => { D.titles['t' + i] = { on: true, text: t.suggested || '', s: t }; });
+  (a.bulletRewrites || []).forEach((b, i) => { D.bullets['b' + i] = { on: true, text: b.rewritten || '', s: b }; });
+  (a.newBulletPrompts || []).forEach((q, i) => { D.news['n' + i] = { on: false, text: q.readyMade || q.phrasingIfYes || '', picks: {}, s: q }; });
+  const sk = a.skills || {};
+  (sk.prioritized || []).forEach((x) => { if (!isDegreeSkill(x)) D.keep.add(String(x)); });
+  (sk.toAdd || []).forEach((x) => { const name = typeof x === 'string' ? x : (x && x.skill); if (name && !isDegreeSkill(name)) D.add.add(name); });
+}
+function addGain(name) { const t = ((ANALYSIS.skills || {}).toAdd || []).find((x) => x && x.skill === name); return t || {}; }
+function currentScore() {
+  const start = n((ANALYSIS.match || {}).startScore);
+  let g = 0; const closed = new Set();
+  const take = (s) => { g += n(s.gain); if (s.closes) closed.add(s.closes); };
+  Object.values(D.titles).forEach((d) => d.on && take(d.s));
+  Object.values(D.bullets).forEach((d) => d.on && take(d.s));
+  Object.values(D.news).forEach((d) => d.on && take(d.s));
+  D.add.forEach((name) => take(addGain(name)));
+  return { start, now: Math.min(100, start + g), closed };
+}
+function renderScore() {
+  const { start, now, closed } = currentScore();
+  $('score').innerHTML = now + '<small> / 100</small>';
+  $('scoreNote').textContent = now > start ? 'Started at ' + start + '. Your picks add ' + (now - start) + '.' : 'Match as your résumé stands. Switch suggestions on to raise it.';
+  $('mStart').style.width = start + '%';
+  $('mNow').style.width = now + '%';
+  const miss = (ANALYSIS.match || {}).missingMustHaves || [];
+  $('miss').innerHTML = miss.length ? miss.map((m) => '<span class="tag ' + (closed.has(m) ? 'done' : 'miss') + '">' + (closed.has(m) ? '✓ ' : 'Missing: ') + esc(m) + '</span>').join('') : '';
+}
+function meta(s) {
+  return '<span class="gain">' + (n(s.gain) ? '+' + n(s.gain) : '+0') + '</span>' +
+    (s.closes ? '<span class="tag done">' + esc(s.closes) + '</span>' : '') +
+    (s.company ? '<span>' + esc(s.company) + '</span>' : '');
+}
+function seg(k, id, on, yes, no) {
+  return '<span class="seg"><button data-k="' + k + '" data-id="' + id + '" data-v="1" class="' + (on ? 'on' : '') + '">' + yes + '</button>' +
+    '<button data-k="' + k + '" data-id="' + id + '" data-v="0" class="' + (on ? '' : 'on') + '">' + no + '</button></span>';
+}
+function renderReview() {
+  const a = ANALYSIS;
+  $('target').textContent = [a.targetJobTitle, a.targetCompany].filter(Boolean).join(' at ');
+  let h = '';
+  const sk = a.skills || {};
+  const adds = (sk.toAdd || []).map((x) => (typeof x === 'string' ? { skill: x } : x)).filter((x) => x && x.skill && !isDegreeSkill(x.skill));
+  if (adds.length || (sk.prioritized || []).length) {
+    h += '<h3>Skills</h3><p class="note">Tap to switch a skill on or off. Green ones go on the résumé.</p>';
+    if (adds.length) h += '<div class="chips">' + adds.map((x) => '<button class="chip' + (D.add.has(x.skill) ? ' on' : '') + '" data-skill="add" data-name="' + esc(x.skill) + '">+ ' + esc(x.skill) + (n(x.gain) ? ' (+' + n(x.gain) + ')' : '') + '</button>').join('') + '</div>';
+    if ((sk.prioritized || []).length) h += '<div class="chips" style="margin-top:10px">' + sk.prioritized.filter((x) => !isDegreeSkill(x)).map((x) => '<button class="chip' + (D.keep.has(String(x)) ? ' on' : '') + '" data-skill="keep" data-name="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+  }
+  const block = (title, k, items, was) => {
+    const ids = Object.keys(D[k]); if (!ids.length) return '';
+    return '<h3>' + title + '</h3>' + ids.map((id) => {
+      const d = D[k][id];
+      return '<div class="item' + (d.on ? '' : ' skip') + '" id="it-' + id + '"><div class="meta">' + meta(d.s) + seg(k, id, d.on, 'Use', 'Skip') + '</div>' +
+        (was(d.s) ? '<div class="was">' + esc(was(d.s)) + '</div>' : '') +
+        '<textarea class="small" data-edit="' + k + '" data-id="' + id + '">' + esc(d.text) + '</textarea>' +
+        (d.s.rationale ? '<div class="why">' + esc(d.s.rationale) + '</div>' : '') + '</div>';
+    }).join('');
+  };
+  h += block('Title changes', 'titles', a.titleSuggestions, (s) => s.original);
+  h += block('Bullet rewrites', 'bullets', a.bulletRewrites, (s) => s.original);
+  const qids = Object.keys(D.news);
+  if (qids.length) {
+    h += '<h3>Did you…?</h3><p class="note">Only say yes if it is true. A yes adds the bullet; pick details to fill it in, or edit the text.</p>';
+    h += qids.map((id) => {
+      const d = D.news[id], q = d.s;
+      const blanks = (q.blanks || []).filter((b) => b && b.token && (b.options || []).length);
+      return '<div class="item' + (d.on ? '' : ' skip') + '" id="it-' + id + '"><div class="meta">' + meta(q) + seg('news', id, d.on, 'Yes', 'No') + '</div>' +
+        '<p><strong>' + esc(q.question) + '</strong></p>' +
+        '<div class="' + (d.on ? '' : 'hide') + '" data-yes="' + id + '">' +
+        blanks.map((b) => '<div class="note" style="margin-top:6px">' + esc(b.token.replace(/_/g, ' ').toLowerCase()) + '</div><div class="chips">' +
+          b.options.map((o) => '<button class="chip' + (d.picks[b.token] === o ? ' on' : '') + '" data-fill="' + id + '" data-tok="' + esc(b.token) + '" data-opt="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>').join('') +
+        '<textarea class="small" data-edit="news" data-id="' + id + '" style="margin-top:8px">' + esc(d.text) + '</textarea></div></div>';
+    }).join('');
+  }
+  $('review').innerHTML = h;
+  renderScore();
+}
+$('review').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) {
+    const d = D[b.dataset.k][b.dataset.id]; d.on = b.dataset.v === '1';
+    const it = $('it-' + b.dataset.id);
+    it.classList.toggle('skip', !d.on);
+    it.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.v === (d.on ? '1' : '0')));
+    const y = it.querySelector('[data-yes]'); if (y) y.classList.toggle('hide', !d.on);
+  } else if (b.dataset.skill) {
+    const set = D[b.dataset.skill], nm = b.dataset.name;
+    if (set.has(nm)) set.delete(nm); else set.add(nm);
+    b.classList.toggle('on', set.has(nm));
+  } else if (b.dataset.fill) {
+    const d = D.news[b.dataset.fill];
+    d.picks[b.dataset.tok] = b.dataset.opt;
+    let t = d.s.phrasingIfYes || '';
+    Object.keys(d.picks).forEach((tok) => { t = t.split(tok).join(d.picks[tok]); });
+    d.text = t;
+    const it = $('it-' + b.dataset.fill);
+    it.querySelector('textarea').value = t;
+    it.querySelectorAll('[data-tok="' + CSS.escape(b.dataset.tok) + '"]').forEach((x) => x.classList.toggle('on', x === b));
+  }
+  renderScore();
+});
+$('review').addEventListener('input', (e) => {
+  const t = e.target; if (t.dataset.edit) D[t.dataset.edit][t.dataset.id].text = t.value;
+});
+
+/* ---------- build ---------- */
+$('build').addEventListener('click', async () => {
+  $('err2').textContent = '';
+  const titles = Object.values(D.titles).filter((d) => d.on && d.text.trim()).map((d) => ({ company: d.s.company, original: d.s.original, use: d.text.trim() }));
+  const bullets = Object.values(D.bullets).filter((d) => d.on && d.text.trim()).map((d) => ({ company: d.s.company, text: d.text.trim() }));
+  const newsD = Object.values(D.news).filter((d) => d.on && d.text.trim());
+  const left = newsD.filter((d) => (d.s.blanks || []).some((b) => b && b.token && d.text.includes(b.token)));
+  if (left.length) { $('err2').textContent = 'Fill in or reword the blanks still in capitals in: ' + left.map((d) => '"' + d.s.question + '"').join(', '); return; }
+  const news = newsD.map((d) => d.text.trim());
+  const skills = Array.from(D.keep).concat(Array.from(D.add));
+  running($('build'), $('stop2'), true);
+  try {
+    const r = await ask(SYS_B, assemblePrompt(titles, bullets, news, skills), $('prog2'));
+    dedupeHighlightBullets(r);
+    if (Array.isArray(r.skills)) r.skills = r.skills.filter((x) => !isDegreeSkill(x, r.education));
+    RESUME = r;
+    $('prog2').textContent = '';
+    $('s4').classList.remove('off');
+    renderOut();
+    $('s4').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('err2').textContent = errText(e); $('prog2').textContent = ''; }
+  running($('build'), $('stop2'), false);
+});
+
+/* ---------- output ---------- */
+function fileBase() { return buildExportFilename(RESUME); }
+function fullHtml() { return withFilenameTitle(TPL[$('style').value](RESUME), fileBase()); }
+function renderOut() {
+  const html = TPL[$('style').value](RESUME);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('link[rel=stylesheet]').forEach((l) => {
+    if (/^https:\/\/fonts\.googleapis\.com\//.test(l.href) && !document.querySelector('link[href="' + CSS.escape(l.href) + '"]')) {
+      const x = document.createElement('link'); x.rel = 'stylesheet'; x.href = l.href; document.head.appendChild(x);
+    }
+  });
+  const css = Array.from(doc.querySelectorAll('style')).map((s) => s.textContent).join('\n')
+    .replace(/@page[^{]*\{[^}]*\}/g, '')
+    .replace(/(^|[\s,}])(html|body)(?=[\s,{.:])/g, '$1.pg');
+  const sheet = $('sheet');
+  const root = sheet.shadowRoot || sheet.attachShadow({ mode: 'open' });
+  root.innerHTML = '<style>:host{display:block}.pg{width:816px;transform-origin:0 0;background:#fff;color:#111}' + css + '</style><div class="pg"></div>';
+  const pg = root.querySelector('.pg');
+  Array.from(doc.body.childNodes).forEach((c) => pg.appendChild(document.importNode(c, true)));
+  fit();
+  $('ats').textContent = atsText(RESUME);
+}
+function fit() {
+  const sheet = $('sheet'); const pg = sheet.shadowRoot && sheet.shadowRoot.querySelector('.pg'); if (!pg) return;
+  const z = Math.min(1, sheet.clientWidth / 816);
+  pg.style.transform = 'scale(' + z + ')';
+  sheet.style.height = Math.ceil(pg.scrollHeight * z) + 'px';
+}
+const ro = new ResizeObserver(fit); ro.observe($('sheet'));
+$('style').addEventListener('change', () => { LS.set('style', $('style').value); if (RESUME) renderOut(); });
+async function save(name, data) {
+  const dl = await dlP;
+  if (!dl) { $('outMsg').textContent = 'Downloads are not available in this view. Use Copy instead.'; return; }
+  try { await dl.save({ filename: name, data }); $('outMsg').textContent = 'Saved ' + name; }
+  catch (e) { $('outMsg').textContent = e && e.code === 'declined' ? '' : 'Could not save: ' + (e && e.message || e); }
+}
+$('dlHtml').addEventListener('click', () => RESUME && save(fileBase() + '.html', fullHtml()));
+$('dlAts').addEventListener('click', () => RESUME && save(fileBase() + '_ATS.txt', atsText(RESUME) + '\n'));
+$('cpAts').addEventListener('click', async () => {
+  if (!RESUME) return;
+  try { await navigator.clipboard.writeText(atsText(RESUME)); $('outMsg').textContent = 'ATS text copied.'; }
+  catch (e) { $('outMsg').textContent = 'Copy was blocked. Select the text under ATS plain text and copy it.'; }
+});
+
+loadKb();
+}
+</script>
+</body>
+</html>

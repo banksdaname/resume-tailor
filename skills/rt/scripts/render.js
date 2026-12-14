@@ -11,8 +11,9 @@
 const fs = require('fs');
 const path = require('path');
 
-var esc = function(s) { return (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
 var ANALYSIS = null;
+
+var esc = function(s) { return (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
 
 function buildExperienceParts(r, roleRenderer, sectionHeaderHtml) {
   var expHTML = (r.experience || []).map(function(j) {
@@ -265,53 +266,7 @@ function buildBoldHTML(r) {
     '  </div>\n\n</body>\n</html>';
 }
 function parserDates(j) { return (j && (j.datesFull || j.dates)) || ''; }
-function buildParserHTML(r) {
-  var bullet = function(t) { return '<li><span class="dot">•</span> ' + esc(t) + '</li>'; };
-  var jobsHTML = (r.experience || []).map(function(j) {
-    var meta = [j.company, j.location, parserDates(j)].filter(Boolean).map(esc).join(' | ');
-    var items = [j.highlight].concat(j.bullets || []).filter(Boolean);
-    return '<div class="job"><div class="job-head"><div class="job-title">' + esc(j.title) + '</div>' +
-      (meta ? '<div class="job-meta">' + meta + '</div>' : '') + '</div>' +
-      (items.length ? '<ul>' + items.map(bullet).join('') + '</ul>' : '') + '</div>';
-  }).join('\n');
-  var contactHtml = esc(r.contact || '').split(/ · |\n/).filter(Boolean).map(function(part) { return '<span class="nb">' + part + '</span>'; }).join(' | ');
-  var skillsStr = (r.skills || []).map(esc).join(', ');
-  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu"><div class="edu-deg">' + esc(e.degree || '') + '</div>' + (e.sub ? '<div>' + esc(e.sub) + '</div>' : '') + '</div>'; }).join('');
-  var certHTML = (r.certifications || []).filter(Boolean).map(bullet).join('');
-  var section = function(heading, body) { return body ? '<h2>' + heading + '</h2>\n' + body + '\n' : ''; };
 
-  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<style>\n' +
-    '@page{size:Letter;margin:0}\n' +
-    '*{margin:0;padding:0;box-sizing:border-box}\n' +
-    'html,body{font-family:Arial,Helvetica,sans-serif;color:#111111;background:#ffffff}\n' +
-    'body{font-size:10pt;line-height:1.38}\n' +
-    'table.sheet{width:100%;border-collapse:collapse}\n' +
-    '.sheet td{padding:0 0.7in;vertical-align:top}\n' +
-    '.pg-space{height:0.5in}\n' +
-    '.name{font-size:19pt;font-weight:700;text-align:center;text-transform:uppercase;line-height:1.15}\n' +
-    '.tagline,.contact{text-align:center}\n' +
-    '.tagline{margin-top:3px}\n' +
-    '.nb{white-space:nowrap}\n' +
-    'h2{font-size:11.5pt;font-weight:700;margin:13px 0 4px;break-after:avoid;page-break-after:avoid}\n' +
-    '.job{margin-bottom:8px}\n' +
-    '.job-head{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}\n' +
-    '.job-title,.edu-deg{font-weight:700}\n' +
-    'ul{list-style:none;margin-top:2px}\n' +
-    'li{padding-left:9pt;text-indent:-9pt;margin-bottom:1.5px;break-inside:avoid;page-break-inside:avoid}\n' +
-    '.dot{display:inline-block;width:6.2pt;text-indent:0}\n' +
-    '.edu{margin-bottom:4px}\n' +
-    '</style>\n</head>\n<body>\n' +
-    '<table class="sheet" role="presentation">\n<thead><tr><td><div class="pg-space"></div></td></tr></thead>\n<tfoot><tr><td><div class="pg-space"></div></td></tr></tfoot>\n<tbody><tr><td>\n' +
-    '<div class="name">' + esc(r.name || '') + '</div>\n' +
-    (r.tagline ? '<div class="tagline">' + esc(r.tagline) + '</div>\n' : '') +
-    (contactHtml ? '<div class="contact">' + contactHtml + '</div>\n' : '') +
-    section('SUMMARY', r.summary ? '<div>' + esc(r.summary) + '</div>' : '') +
-    section('SKILLS', skillsStr ? '<div>' + skillsStr + '</div>' : '') +
-    section('EXPERIENCE', jobsHTML) +
-    section('EDUCATION', eduHTML) +
-    section('CERTIFICATIONS', certHTML ? '<ul>' + certHTML + '</ul>' : '') +
-    '</td></tr></tbody>\n</table>\n</body>\n</html>';
-}
 function buildParserHTML(r) {
   var bullet = function(t) { return '<li><span class="dot">•</span> ' + esc(t) + '</li>'; };
   var jobsHTML = (r.experience || []).map(function(j) {

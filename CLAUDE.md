@@ -10,6 +10,7 @@ using raw `fetch` (no SDK). The Worker also logs call metadata to Cloudflare D1.
   userscript fetches it on `GET`. Don't re-add hardcoded model lists to the
   userscript (its `FALLBACK_CONFIG` is intentionally a short starter list).
 - **/rt Claude skill:** `skills/rt/` (`SKILL.md` + generated `scripts/render.js`). Rebuild with `node tools/build-rt-skill.js` after any template or ATS-text change; it also writes `rt-skill.zip` (git-ignored) for upload to claude.ai.
+- **claude.ai artifact version:** `artifact/src.html` is the page source; `node tools/build-rt-artifact.js` injects the userscript's prompts and templates and writes `artifact/index.html`, which is what gets published (slug `1d48dcd0-2829-4112-9d58-c943f412a1ac`). Rebuild and republish after any prompt or template change. Shared extraction lives in `tools/userscript-parts.js`.
 - **Release checklist:** `RELEASING.md`. **Upgrade guide for users:** README →
   "Updating from an earlier version".
 

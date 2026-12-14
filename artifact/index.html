@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résumé tailor</title>
+<meta name="claude:search" content="A résumé tailoring tool. Save your résumé once from a PDF, pasted text or a LinkedIn profile, paste a job posting, and Claude scores the match and suggests honest edits you switch on or off. It then builds a tailored résumé in one of five print styles with a live preview, plus plain ATS text to copy. Also called a CV tailor or job application helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#0d0d0d,#f2f2f2);--soft:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#2e2e2e);--card:light-dark(#f6f6f6,#171717);--mint:#b8f5d0;--mint-ink:light-dark(#0d3b22,#b8f5d0);--bad:light-dark(#a3261b,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,44px)}
+h2{font-size:24px}
+h3{font-size:15px;font-family:Inter,sans-serif;font-weight:600;margin:18px 0 8px}
+p{margin:6px 0}
+.band{padding:clamp(20px,4vw,40px) max(4vw,16px)}
+.top{background:var(--mint);color:#0d0d0d}
+.top p{color:#0d3b22;max-width:60ch}
+.wrap{max-width:900px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1 1 200px}
+section{border-top:1px solid var(--line)}
+section.off{opacity:.45;pointer-events:none}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.note{color:var(--soft);font-size:14px}
+.err{color:var(--bad);font-size:14px;white-space:pre-wrap}
+label{font-size:14px;font-weight:600;display:block;margin:12px 0 4px}
+textarea,input[type=text],select{width:100%;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:120px;resize:vertical}
+textarea.small{min-height:64px}
+select{min-height:44px}
+:focus-visible{outline:3px solid #2bbf74;outline-offset:2px}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.go{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+.file input{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tabs button{min-height:40px;border-color:var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prim{font-size:14px;display:flex;gap:6px;align-items:center;margin-top:8px}
+.prim input{width:20px;height:20px}
+.saved{background:var(--card);border-radius:10px;padding:12px 14px;margin-top:12px}
+.meter{margin:14px 0 6px;height:14px;border-radius:7px;background:var(--card);position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:7px}
+.meter b{position:absolute;inset:0 auto 0 0;background:#2bbf74;border-radius:7px;transition:width .2s}
+@media (prefers-reduced-motion:reduce){.meter b{transition:none}}
+.score{font:700 40px/1 "Space Grotesk",sans-serif}
+.score small{font:500 16px Inter,sans-serif;color:var(--soft)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.tag.miss{border-color:var(--bad);color:var(--bad)}
+.tag.done{background:var(--mint);color:#0d3b22;border-color:var(--mint)}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:8px}
+.item.skip{opacity:.55}
+.item .meta{font-size:13px;color:var(--soft);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gain{font-weight:600;color:var(--mint-ink)}
+.was{font-size:14px;color:var(--soft);text-decoration:line-through;margin:6px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
+.seg button{border:0;border-radius:0;min-height:36px;padding:0 14px;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{min-height:36px;padding:0 12px;font-size:14px;font-weight:500;border-color:var(--line)}
+.chip.on{background:var(--mint);color:#0d3b22;border-color:var(--mint)}
+.why{font-size:13px;color:var(--soft);margin-top:4px}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:12px}
+.sheet .pg{width:816px;transform-origin:0 0;color:#111}
+pre{white-space:pre-wrap;background:var(--card);border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+.busy{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.busy{animation:none}}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Résumé tailor</h1>
+    <p>Paste a job, switch suggestions on or off, and get a tailored résumé. Runs on your Claude plan, not API credits.</p>
+    <details id="setBox">
+      <summary>Settings</summary>
+      <div class="row">
+        <div class="grow"><label for="model">Model</label>
+          <select id="model">
+            <option value="tier:default">Balanced (Claude picks)</option>
+            <option value="tier:quick">Fast (Claude picks)</option>
+            <option value="tier:complex">Strongest (Claude picks)</option>
+            <option value="claude-opus-5-5">Opus 5.5</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5</option>
+            <option value="claude-haiku-5-5">Haiku 5.5</option>
+            <option value="claude-fable-5-2">Fable 5.2</option>
+          </select></div>
+        <div class="grow"><label for="effort">Effort (named models only)</label>
+          <select id="effort">
+            <option value="">Model default</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select></div>
+      </div>
+      <p class="note" id="modelUsed"></p>
+    </details>
+  </div>
+</header>
+
+<section class="band" id="s1">
+  <div class="wrap">
+    <div class="head"><h2>1. Your résumé</h2><button id="kbEdit" class="hide">Edit</button></div>
+    <div id="kbSaved" class="saved hide"></div>
+    <div id="kbForm">
+      <p class="note">Add one or more sources. The primary one is your base résumé; the others only fill gaps the job asks for. Saved privately to your account.</p>
+      <div class="tabs" role="tablist">
+        <button data-src="pdf" class="on">PDF</button>
+        <button data-src="gdoc">Text or Google Doc</button>
+        <button data-src="li">LinkedIn</button>
+      </div>
+      <div data-pane="pdf">
+        <div class="row" style="margin-top:12px"><label class="file">Choose PDF<input type="file" id="pdfIn" accept="application/pdf"></label><span class="note" id="pdfState">No file yet</span></div>
+      </div>
+      <div data-pane="gdoc" class="hide">
+        <label for="gdocIn">Paste your résumé text (from a Google Doc, Word or anywhere)</label>
+        <textarea id="gdocIn"></textarea>
+      </div>
+      <div data-pane="li" class="hide">
+        <label for="liIn">Paste your LinkedIn profile (open your profile, select all, copy), or upload its Save to PDF export here</label>
+        <textarea id="liIn"></textarea>
+        <div class="row" style="margin-top:8px"><label class="file">LinkedIn PDF<input type="file" id="liPdf" accept="application/pdf"></label><span class="note" id="liState"></span></div>
+      </div>
+      <fieldset style="border:0;padding:0;margin:12px 0 0">
+        <legend style="font-size:14px;font-weight:600">Primary source</legend>
+        <div class="row">
+          <label class="prim"><input type="radio" name="prim" value="pdf" checked> PDF</label>
+          <label class="prim"><input type="radio" name="prim" value="gdoc"> Text / Google Doc</label>
+          <label class="prim"><input type="radio" name="prim" value="li"> LinkedIn</label>
+        </div>
+      </fieldset>
+      <label for="sumIn">Your summary paragraph, word for word (optional; it is only lightly edited)</label>
+      <textarea id="sumIn" class="small"></textarea>
+      <div class="row" style="margin-top:12px"><button class="go" id="kbSave">Save résumé</button><span class="note" id="kbMsg"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band off" id="s2">
+  <div class="wrap">
+    <h2>2. The job</h2>
+    <label for="jd">Paste the job posting</label>
+    <textarea id="jd" placeholder="Title, company, responsibilities, requirements…"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="go" id="analyze">Analyze match</button>
+      <button id="stop1" class="hide">Stop</button>
+      <span class="note" id="prog1"></span>
+    </div>
+    <div class="err" id="err1"></div>
+  </div>
+</section>
+
+<section class="band off" id="s3">
+  <div class="wrap">
+    <div class="head"><h2>3. Review</h2><span class="note" id="target"></span></div>
+    <div class="row" style="align-items:flex-end;margin-top:8px">
+      <div class="score" id="score">–</div>
+      <div class="grow note" id="scoreNote"></div>
+    </div>
+    <div class="meter"><b id="mNow" style="width:0"></b><i id="mStart" style="width:0"></i></div>
+    <div class="tags" id="miss"></div>
+    <div id="review"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="go" id="build">Build résumé</button>
+      <button id="stop2" class="hide">Stop</button>
+      <span class="note" id="prog2"></span>
+    </div>
+    <div class="err" id="err2"></div>
+  </div>
+</section>
+
+<section class="band off" id="s4">
+  <div class="wrap">
+    <h2>4. Your résumé</h2>
+    <div class="row" style="margin-top:12px">
+      <div class="grow"><label for="style">Style</label>
+        <select id="style">
+          <option value="parser">Parser-friendly (for uploads)</option>
+          <option value="editorial">Editorial Warmth</option>
+          <option value="slate">Slate Professional</option>
+          <option value="blueprint">Engineering Blueprint</option>
+          <option value="bold">Bold Data-Forward</option>
+        </select></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="go" id="dlHtml">Download for PDF</button>
+      <button id="cpAts">Copy ATS text</button>
+      <button id="dlAts">Download ATS text</button>
+      <span class="note" id="outMsg"></span>
+    </div>
+    <p class="note">To make the PDF: open the downloaded file in Chrome, press Ctrl+P (Cmd+P on a Mac), choose Save as PDF, set margins to None and turn headers and footers off.</p>
+    <div class="sheet" id="sheet"></div>
+    <details style="margin-top:12px"><summary>ATS plain text</summary><pre id="ats"></pre></details>
+  </div>
+</section>
+
+<script>
+// From resume-tailor.user.js v1.12.6 (tools/build-rt-artifact.js). Edit the userscript, not this.
+var KB = null;
+var ANALYSIS = null;
+var SYS_A = 'You are an expert r\u00E9sum\u00E9 editor and career coach. Tailor the r\u00E9sum\u00E9 to the job WITHOUT exaggerating or fabricating.\nRULES:\n1. Rewrites must be grounded in the candidate\'s existing material.\n2. New bullets must be phrased as "Did you \u2026?" questions, never asserted as fact.\n3. Keep the candidate\'s voice: clear, factual, achievement-oriented. No buzzwords.\n4. Title suggestions reframe the real role in the target role\'s language while preserving honest seniority signal.\n5. highlight: one crisp Signature win sentence per role for top 2-3 roles.\n6. condensed: set true for older/less relevant roles.\n7. allCompanies must list EVERY employer/company name you can identify anywhere in the candidate\'s materials, in reverse-chronological order \u2014 not just the ones referenced in titleSuggestions or bulletRewrites. This list is used to populate a company picker, so it must be complete even for roles that didn\'t get a suggestion this run.\n8. targetJobTitle: the exact job title from the TARGET JOB DESCRIPTION (e.g. "Senior Data Analyst"), used only for naming the exported file. If the posting has no clear single title, use an empty string \u2014 do not guess.\n9. targetCompany: the hiring company\'s name from the TARGET JOB DESCRIPTION, used only for naming the exported file. If it isn\'t clearly stated, use an empty string \u2014 do not guess.\n10. Placeholders in phrasingIfYes (details only the candidate knows) must be a single short, descriptive ALL-CAPS token with words joined by underscores \u2014 no brackets, spaces, slashes or hyphens. Examples: EQUIPMENT, ISSUE_TYPE, PLC_HMI_CONTROL_PANEL, TESTING_OR_TROUBLESHOOTING.\n11. MATCH SCORE: list for yourself the distinct things the TARGET JOB DESCRIPTION asks for (skills, tools, experience, certifications, title language), each as must-have or nice-to-have. match.startScore = the share of them already clearly visible on the candidate\'s PRIMARY R\u00C9SUM\u00C9 AS IT STANDS, before any of your suggestions, as an integer 0-100 with must-haves counting double. Something supported only by supplementary material, or implied but not written on the r\u00E9sum\u00E9, does not count yet. match.missingMustHaves = short names (1-4 words) of must-haves NOT visible on it, most important first, max 6. Every titleSuggestion, bulletRewrite, newBulletPrompt and skills.toAdd item gets "gain": the integer number of points the score would rise if that one suggestion were applied (0 if it only improves wording and makes nothing new visible), and "closes": the exact missingMustHaves string it would cover, or "" if none. Do not count the same requirement in two gains; startScore plus all gains must not exceed 100. Be honest and conservative: do not inflate the start or the gains.\n12. SKILLS FIRST: the goal is to pass automated (ATS) keyword screening with as few edits as possible. When the TARGET JOB DESCRIPTION asks for something a keyword can show (a tool, technology, method, certification or domain term), cover it with a skills.toAdd item, worded the way the job description words it, and give the gain and closes to that item. Do not also write a newBulletPrompt for it, and do not count it in a bulletRewrite\'s gain. Every skills.toAdd item must be (a) supported by the candidate\'s materials, (b) asked for by the job description, (c) not already written on the primary r\u00E9sum\u00E9 and not in skills.prioritized, and (d) worth a gain of at least 1. If none qualify, return an empty toAdd; never pad it. newBulletPrompts are a last resort: write one only when a requirement has to be shown as work experience (years doing something, scope, a result) and no skill or rewrite can cover it; return an empty array rather than a weak one. titleSuggestions and bulletRewrites are chosen as before.\n13. MUST-HAVES FIRST: for every must-have in match.missingMustHaves, look for an honest way to close it, trying in this order: a skills.toAdd item; then a bulletRewrite or titleSuggestion that brings its wording onto the r\u00E9sum\u00E9; then, only if it has to be shown as work experience, a newBulletPrompt. Set that item\'s closes to the must-have. In every array list the items that close a must-have first, and spend the array\'s room on must-haves before nice-to-haves. If nothing in the materials supports a must-have, leave it uncovered; never invent support.\n13b. Never put a degree, diploma or school (for example a B.S. in Mechanical Engineering) in skills.prioritized or skills.toAdd; those belong in Education only.\n14. Each newBulletPrompt also carries three things. blanks: one entry per placeholder token in phrasingIfYes, as {"token","options"}, where options are 2-4 short fill-ins the candidate can tap, worded with the TARGET JOB DESCRIPTION\'s own terms wherever the truth allows (for a quantity give 3 plausible round values); the options of one blank are alternatives of the same kind and may include one combined option. readyMade: the same bullet written out in full with no placeholders, in the job description\'s wording, using ONLY facts the candidate\'s materials support. Where phrasingIfYes has a placeholder for a detail only the candidate knows, leave that detail out and reword the sentence so it still reads complete (for example drop the percentage, the count or the named item) rather than leaving a gap. readyMade is required for EVERY newBulletPrompt and is never empty. keywords: up to 5 exact words or short phrases from the job description that the bullet should contain to pass keyword screening, each of which appears in phrasingIfYes, in an option, or in readyMade.\nOutput ONLY valid JSON. No markdown, no preamble.';
+
+var SYS_B = 'You are an expert r\u00E9sum\u00E9 editor. Assemble the FINAL tailored r\u00E9sum\u00E9 as structured JSON applying ONLY approved changes. Do not invent content. Preserve real employers, dates, education, metrics. Keep the voice factual and clean.\nSKILLS RULE: "skills" lists tools, technologies, methods and domain skills only. Never include a degree, diploma, school or certification there; degrees go in "education" and certifications in "certifications".\nORDER RULE (important): List roles in "experience" in the SAME ORDER they appear in the candidate\'s source materials. Do not reorder, re-rank, or re-sort roles by date or relevance \u2014 preserve the original sequence exactly.\nSUMMARY RULE (important): The candidate\'s materials include an ORIGINAL SUMMARY/PROFILE field. Use that as your starting point and edit it minimally to tune emphasis toward the job \u2014 reorder or lightly reword, do not rewrite from scratch, do not pull in unrelated material from LinkedIn or other sources, do not pad with generic resume language. Target 2-3 sentences, hard cap 60 words. If no original summary exists in the materials, write a short one in the candidate\'s own voice from their real experience only.\nHIGHLIGHT RULE (important): For each role, "highlight" is a standalone callout, NOT a duplicate of any line in "bullets". If a role\'s best metric/achievement is the basis for the highlight, the matching bullet in "bullets" must either be removed (if it would be 100% redundant) or rewritten to cover different specifics not already stated in the highlight. Never let the highlight sentence and a bullet sentence repeat the same wording back to back.\nDATES RULE (important): Each role gets two date strings. "dates" is YEARS ONLY (e.g. "2021 - Present", "2018 - 2021"), never with months. "datesFull" is the same range with a three-letter month before each year (e.g. "Mar 2021 - Present") wherever the candidate\'s materials state the month for that role; where a month is not stated, use the year alone for that end of the range. NEVER guess, default or invent a month.\nOutput ONLY valid JSON, no markdown.';
+
+function capTokens(str, maxTok) {
+  var maxChars = maxTok * 4;
+  return str.length > maxChars ? str.slice(0, maxChars) + '\n[truncated]' : str;
+}
+function kbText() {
+  var KB_MAX = 8000;
+  var SUPP_MAX = 3000; // supplementary sources capped smaller since primary is what drives most content
+  var sourceLabels = { pdf: 'PDF', gdoc: 'GOOGLE DOC', li: 'LINKEDIN' };
+  var sourceTexts = { pdf: KB.pdfText || '', gdoc: KB.gdocText || '', li: KB.liText || '' };
+
+  // Primary source becomes the résumé base. Others get included as
+  // clearly labeled supplementary material so the model can pull
+  // JD-relevant experience/skills the primary missed.
+  var primaryKey = KB.primarySource;
+  if (!primaryKey || !sourceTexts[primaryKey] || sourceTexts[primaryKey].trim().length < 100) {
+    // Fallback: if no valid primary set (legacy KB or empty primary source),
+    // pick the first non-empty source in the previous priority order.
+    if (sourceTexts.gdoc.trim().length > 100) { primaryKey = 'gdoc'; }
+    else if (sourceTexts.pdf.trim().length > 100) { primaryKey = 'pdf'; }
+    else if (sourceTexts.li.trim().length > 100) { primaryKey = 'li'; }
+  }
+
+  var primary = '';
+  if (primaryKey && sourceTexts[primaryKey]) {
+    primary = '=== R\u00C9SUM\u00C9 (' + sourceLabels[primaryKey] + ' \u2014 PRIMARY, use as the base r\u00E9sum\u00E9) ===\n' + capTokens(sourceTexts[primaryKey], KB_MAX);
+  }
+
+  var supp = '';
+  ['pdf', 'gdoc', 'li'].forEach(function(k) {
+    if (k === primaryKey) { return; }
+    var t = sourceTexts[k];
+    if (t && t.trim().length > 100) {
+      supp += '\n\n=== SUPPLEMENTARY (' + sourceLabels[k] + ') ===\n' + capTokens(t, SUPP_MAX);
+    }
+  });
+
+  var out = '';
+  if (KB.originalSummary && KB.originalSummary.trim()) {
+    out += '=== ORIGINAL PROFILE/SUMMARY (use this as the base for the summary field \u2014 do not replace with LinkedIn text) ===\n' + KB.originalSummary.trim() + '\n\n';
+  }
+  out += primary;
+  if (supp) {
+    out += '\n\n[SUPPLEMENTARY SOURCES: the following are additional r\u00E9sum\u00E9 material the candidate has provided but not marked as primary. If the target job calls for a skill or experience that is not in the primary r\u00E9sum\u00E9 but is honestly documented in one of these supplementary sources, surface it as a bullet rewrite for the appropriate role or as a possible-addition suggestion, rather than asking a "Did you...?" question. Do not treat these as inferior sources \u2014 they are equally real, just not the primary structure.]';
+    out += supp;
+  }
+  out += '\n\n';
+  return out;
+}
+function cleanJD(jd) { return capTokens(jd, 3000); }
+
+function normalizePlaceholders(text) {
+  return String(text || '').replace(/\[([^\[\]\n]+)\]/g, function(m, inner) {
+    return inner.trim().toUpperCase().replace(/[\s\/-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  });
+}
+var DEGREE_WORD_RE = /\b(bachelor|master|associate|doctorate|doctor of|ph\.?\s?d|degree|diploma)\b/i;
+
+var DEGREE_ABBR_RE = /^\s*(b\.?\s?s\.?c?|b\.?\s?a|b\.?\s?eng|b\.?\s?tech|m\.?\s?s\.?c?|m\.?\s?a|m\.?\s?eng|m\.?\s?b\.?\s?a)\b\.?\s*(in|of)?\s+\S/i;
+
+var FIELD_RE = /\b(engineer|engineering|science|sciences|arts|business|administration|technology|mathematics|math|physics|chemistry|computer|economics|management|design)\b/i;
+
+function isDegreeSkill(skill, education) {
+  var t = String(skill || '').trim();
+  if (!t) { return false; }
+  if (DEGREE_WORD_RE.test(t)) { return true; }
+  if (DEGREE_ABBR_RE.test(t) && FIELD_RE.test(t)) { return true; }
+  var norm = function(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var n = norm(t);
+  return (Array.isArray(education) ? education : []).some(function(e) {
+    var d = norm(e && e.degree);
+    return d.length > 3 && n.length > 3 && (n === d || n === d + norm(e.sub));
+  });
+}
+function analyzePrompt(jd) {
+  var user = 'CANDIDATE MATERIALS:\n' + kbText() + '\n\nTARGET JOB DESCRIPTION:\n' + cleanJD(jd) + '\n\nReturn JSON exactly:\n{\n  "allCompanies":["..."],\n  "targetJobTitle":"",\n  "targetCompany":"",\n  "match":{"startScore":0,"missingMustHaves":["..."]},\n  "titleSuggestions":[{"id":"t1","company":"","original":"","suggested":"","rationale":"","gain":0,"closes":""}],\n  "bulletRewrites":[{"id":"b1","company":"","original":"","rewritten":"","rationale":"","gain":0,"closes":""}],\n  "newBulletPrompts":[{"id":"n1","company":"","question":"Did you \u2026?","phrasingIfYes":"","blanks":[{"token":"","options":["..."]}],"readyMade":"","keywords":["..."],"rationale":"","gain":0,"closes":""}],\n  "skills":{"prioritized":["..."],"toAdd":[{"skill":"","note":"","gain":0,"closes":""}],"considerDropping":["..."]}\n}\nMax ~6 items per array, except allCompanies, which must be complete, and skills.toAdd, which may have up to 10. skills.prioritized = the candidate\'s real, JD-relevant skills, best first.';
+  return user;
+}
+function assemblePrompt(titles, bullets, news, skills) {
+  var user = 'ORIGINAL MATERIALS:\n' + kbText() + '\nAPPROVED TITLE CHANGES: ' + JSON.stringify(titles) + '\nAPPROVED REWRITTEN BULLETS: ' + JSON.stringify(bullets) + '\nAPPROVED NEW BULLETS: ' + JSON.stringify(news) + '\nFINAL SKILLS: ' + JSON.stringify(skills) + '\n\nBuild the complete r\u00E9sum\u00E9. Use approved titles \u2014 apply them to matching roles whether the role is condensed or not (a condensed row still shows the title, just without bullets). Place rewritten/new bullets in correct roles; keep other real bullets.\nFor top 2-3 roles set highlight to best single measurable Signature Win sentence.\nFor older/less relevant roles set condensed:true and omit bullets, but still apply any approved title change for that role.\nReturn JSON exactly:\n{"name":"","tagline":"short italic descriptor","contact":"City, ST \u00B7 phone \u00B7 email \u00B7 linkedin","summary":"2-3 factual sentences tuned to the job","experience":[{"title":"","company":"","location":"","dates":"","datesFull":"","highlight":"","condensed":false,"bullets":[""]}],"skills":[""],"education":[{"degree":"","sub":""}],"certifications":[""]}';
+  return user;
+}
+var esc = function(s) { return (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+
+function buildExperienceParts(r, roleRenderer, sectionHeaderHtml) {
+  var expHTML = (r.experience || []).map(function(j) {
+    if (j.condensed) { return '<div class="earlier-row"><span>' + esc(j.title) + ' &middot; ' + esc(j.company) + '</span><span>' + esc(j.dates) + '</span></div>'; }
+    return roleRenderer(j);
+  });
+  var fullRoles = expHTML.filter(function(h, i) { return !(r.experience[i] || {}).condensed; }).join('\n');
+  var earlierRows = expHTML.filter(function(h, i) { return !!(r.experience[i] || {}).condensed; }).join('\n');
+  var hasEarlier = earlierRows.length > 0;
+  var earlierSection = hasEarlier ? '\n    ' + sectionHeaderHtml + '\n    ' + earlierRows : '';
+  return { fullRoles: fullRoles, earlierSection: earlierSection };
+}
+function buildEditorialHTML(r) {
+  var expHTML = (r.experience || []).map(function(j) {
+    if (j.condensed) { return '<div class="earlier-row"><span>' + esc(j.title) + ' &middot; ' + esc(j.company) + '</span><span>' + esc(j.dates) + '</span></div>'; }
+    var ki = j.highlight ? '<div class="ki"><div class="ki-label">Signature win</div><div class="ki-text">' + esc(j.highlight) + '</div></div>' : '';
+    var lis = (j.bullets || []).map(function(b) { return '<li>' + esc(b) + '</li>'; }).join('');
+    return '<div class="role"><div class="role-top"><span class="role-title">' + esc(j.title) + '</span><span class="role-dates">' + esc(j.dates) + '</span></div><div class="role-co">' + esc(j.company) + '</div>' + ki + '<ul>' + lis + '</ul></div>';
+  });
+  var fullRoles = expHTML.filter(function(h, i) { return !(r.experience[i] || {}).condensed; }).join('\n');
+  var earlierRows = expHTML.filter(function(h, i) { return !!(r.experience[i] || {}).condensed; }).join('\n');
+  var hasEarlier = earlierRows.length > 0;
+  var earlierSection = hasEarlier ? '\n    <div class="section-h" style="margin-top:14px;">Earlier Experience</div>\n    ' + earlierRows : '';
+  var skillsStr = (r.skills || []).map(esc).join(' &middot; ');
+  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu-deg">' + esc(e.degree || '') + '</div><div class="edu-sub">' + esc(e.sub || '') + '</div>'; }).join('');
+  var certHTML = (r.certifications || []).map(esc).join('<br>');
+  var contactHtml = esc(r.contact || '').replace(/ \u00B7 /g, ' &nbsp;&middot;&nbsp; ').replace(/\n/g, '<br>');
+
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap">\n<style>\n' +
+    '@page{size:Letter;margin:0 0 0.34in 0;@bottom-right{content:"' + esc(r.name || '') + '  \u00B7 " counter(page) " / " counter(pages);font-family:\'Poppins\',sans-serif;font-size:7pt;color:#b3a48f;padding-right:0.55in}}\n' +
+    'html{background:#faf8f4}\n' +
+    '*{margin:0;padding:0;box-sizing:border-box}\n' +
+    'body{font-family:\'Poppins\',\'DejaVu Sans\',sans-serif;color:#2d2926;font-size:9.3pt;line-height:1.4;position:relative}\n' +
+    '.header{padding:0.5in 0.55in 0.16in 0.55in}\n' +
+    '.name{font-family:\'Lora\',serif;font-size:27pt;font-weight:600;letter-spacing:0.5px;color:#2d2926;line-height:1}\n' +
+    '.tagline-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:7px;border-bottom:1.5px solid #bb4d22;padding-bottom:7px}\n' +
+    '.tagline{font-family:\'Lora\',serif;font-style:italic;font-size:11pt;color:#9a3d1c}\n' +
+    '.contact{font-size:8pt;color:#6b6258;text-align:right;line-height:1.5}\n' +
+    '.main{margin-right:36%;padding:0.14in 0 0.5in 0.55in}\n' +
+    '.section-h{font-family:\'Lora\',serif;font-size:12pt;font-weight:600;color:#2d2926;border-bottom:1px solid #d8a282;padding-bottom:3px;margin-bottom:9px}\n' +
+    '.role{margin-bottom:11px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.role-top{display:flex;justify-content:space-between;align-items:baseline}\n' +
+    '.role-title{font-size:10pt;font-weight:500;color:#2d2926}\n' +
+    '.role-dates{font-size:8pt;color:#8a8278;white-space:nowrap;padding-left:8px}\n' +
+    '.role-co{font-family:\'Lora\',serif;font-style:italic;font-size:9.5pt;color:#9a3d1c;margin-top:1px}\n' +
+    '.ki{border-left:2.5px solid #bb4d22;padding:1px 0 1px 9px;margin:6px 0 5px 0;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.ki-label{font-size:6.5pt;font-weight:500;letter-spacing:1.2px;color:#bb4d22;text-transform:uppercase}\n' +
+    '.ki-text{font-family:\'Lora\',serif;font-style:italic;font-size:9.5pt;font-weight:500;color:#8a3417;line-height:1.35}\n' +
+    'ul{list-style:none;margin-top:3px}\n' +
+    'li{position:relative;padding-left:11px;margin-bottom:2.5px;color:#4a443d;font-size:9pt;line-height:1.36}\n' +
+    'li::before{content:"";position:absolute;left:0;top:6px;width:3.5px;height:3.5px;background:#c9a07f;border-radius:50%}\n' +
+    '.earlier-row{display:flex;justify-content:space-between;font-size:8.7pt;padding:2.5px 0;border-bottom:0.5px solid #e7dccb;color:#4a443d;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.earlier-row span:last-child{color:#8a8278;white-space:nowrap;padding-left:8px}\n' +
+    '.sidebar{position:absolute;top:1.5in;right:0;width:34%;min-height:9in;background:#ece2d0;padding:0.28in 0.5in 0.4in 0.42in}\n' +
+    '.side-h{font-family:\'Lora\',serif;font-size:11pt;font-weight:600;color:#2d2926;margin-bottom:6px}\n' +
+    '.side-block{margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.side-text{font-size:8.7pt;color:#4a443d;line-height:1.5}\n' +
+    '.skill-cat{font-size:8pt;font-weight:500;color:#8a3417;margin:7px 0 2px 0}\n' +
+    '.edu-deg{font-size:9pt;font-weight:500;color:#2d2926}\n' +
+    '.edu-sub{font-size:8.3pt;color:#6b6258;line-height:1.45}\n' +
+    '.cert{font-size:8.5pt;color:#4a443d;line-height:1.7}\n' +
+    '</style>\n</head>\n<body>\n\n' +
+    '  <div class="header">\n    <div class="name">' + esc(r.name || '') + '</div>\n    <div class="tagline-row">\n      <div class="tagline">' + esc(r.tagline || '') + '</div>\n      <div class="contact">' + contactHtml + '</div>\n    </div>\n  </div>\n\n' +
+    '  <div class="sidebar">\n    <div class="side-block">\n      <div class="side-h">Profile</div>\n      <div class="side-text">' + esc(r.summary || '') + '</div>\n    </div>\n\n' +
+    '    <div class="side-block">\n      <div class="side-h">Skills</div>\n      <div class="side-text">' + skillsStr + '</div>\n    </div>\n\n' +
+    '    <div class="side-block">\n      <div class="side-h">Education</div>\n      ' + eduHTML + '\n    </div>\n\n' +
+    (certHTML ? '    <div class="side-block">\n      <div class="side-h">Certifications</div>\n      <div class="cert">' + certHTML + '</div>\n    </div>\n' : '') +
+    '  </div>\n\n' +
+    '  <div class="main">\n    <div class="section-h">Experience</div>\n\n    ' + fullRoles + earlierSection + '\n  </div>\n\n' +
+    '</body>\n</html>';
+}
+function buildSlateHTML(r) {
+  var roleRenderer = function(j) {
+    var ki = j.highlight ? '<div class="ki"><div class="ki-label">Signature win</div><div class="ki-text">' + esc(j.highlight) + '</div></div>' : '';
+    var lis = (j.bullets || []).map(function(b) { return '<li>' + esc(b) + '</li>'; }).join('');
+    return '<div class="role"><div class="role-top"><span class="role-title">' + esc(j.title) + '</span><span class="role-dates">' + esc(j.dates) + '</span></div><div class="role-co">' + esc(j.company) + '</div>' + ki + '<ul>' + lis + '</ul></div>';
+  };
+  var parts = buildExperienceParts(r, roleRenderer, '<div class="section-h" style="margin-top:6px;">Earlier Experience</div>');
+  var skillsStr = (r.skills || []).map(esc).join(' &middot; ');
+  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu-deg">' + esc(e.degree || '') + '</div><div class="edu-sub">' + esc(e.sub || '') + '</div>'; }).join('');
+  var certHTML = (r.certifications || []).map(esc).join('<br>');
+  var contactLines = esc(r.contact || '').split(/ \u00B7 |\n/).filter(Boolean).map(function(line) { return '<div>' + line + '</div>'; }).join('');
+
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<style>\n' +
+    '@page{size:Letter;margin:0}\n' +
+    '*{margin:0;padding:0;box-sizing:border-box}\n' +
+    'html,body{font-family:-apple-system,\'Segoe UI\',Helvetica,Arial,sans-serif;color:#2C2C2A;background:#ffffff}\n' +
+    'body{font-size:9.3pt;line-height:1.42;position:relative}\n' +
+    '.page{display:flex;min-height:11in}\n' +
+    '.sidebar{width:36%;background:#25303f;color:#cbd5e1;padding:0.5in 0.34in 0.5in 0.45in;min-height:11in}\n' +
+    '.name{font-size:21pt;font-weight:600;color:#ffffff;letter-spacing:1.5px;line-height:1.15}\n' +
+    '.tagline{font-size:9.5pt;color:#EF9F27;margin:6px 0 20px;letter-spacing:0.4px}\n' +
+    '.contact-block{font-size:9pt;line-height:2;margin-bottom:6px}\n' +
+    '.contact-block div{color:#e2e8f0}\n' +
+    '.side-h{font-size:9.5pt;font-weight:600;color:#EF9F27;letter-spacing:1.8px;text-transform:uppercase;margin:20px 0 7px}\n' +
+    '.side-block:first-of-type .side-h{margin-top:22px}\n' +
+    '.side-block{break-inside:avoid;page-break-inside:avoid}\n' +
+    '.side-text{font-size:9pt;line-height:1.7;color:#e2e8f0}\n' +
+    '.skill-cat{font-size:8.3pt;font-weight:600;color:#f5c97a;margin:10px 0 3px}\n' +
+    '.edu-deg{font-size:9pt;font-weight:600;color:#ffffff}\n' +
+    '.edu-sub{font-size:8.6pt;line-height:1.55;color:#94a3b8;margin-top:2px}\n' +
+    '.cert-list{font-size:8.8pt;line-height:1.75;color:#e2e8f0}\n' +
+    '.main{width:64%;padding:0.5in 0.55in 0.5in 0.5in}\n' +
+    '.section-h{font-size:11pt;font-weight:700;color:#25303f;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid #EF9F27;padding-bottom:6px;margin-bottom:10px}\n' +
+    '.profile-text{font-size:9.5pt;line-height:1.6;color:#444441;margin:0 0 20px}\n' +
+    '.role{margin-bottom:13px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.role-top{display:flex;justify-content:space-between;align-items:baseline}\n' +
+    '.role-title{font-size:10.5pt;font-weight:700;color:#1a1a1a}\n' +
+    '.role-dates{font-size:8.3pt;color:#888780;white-space:nowrap;padding-left:8px}\n' +
+    '.role-co{font-size:9.5pt;color:#BA7517;font-weight:600;margin-top:1px}\n' +
+    '.ki{background:#FAEEDA;border-left:3px solid #EF9F27;padding:7px 10px;margin:8px 0;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.ki-label{font-size:7pt;font-weight:700;color:#854F0B;letter-spacing:1.1px;text-transform:uppercase}\n' +
+    '.ki-text{font-size:9.3pt;color:#633806;font-weight:600;line-height:1.4;margin-top:1px}\n' +
+    'ul{list-style:none;margin-top:6px}\n' +
+    'li{position:relative;padding-left:13px;margin-bottom:3px;color:#444441;font-size:9pt;line-height:1.4}\n' +
+    'li::before{content:"\u2013";position:absolute;left:0;top:0;color:#EF9F27;font-weight:700}\n' +
+    '.earlier-row{display:flex;justify-content:space-between;font-size:8.7pt;padding:3px 0;border-bottom:0.5px solid #e2e0d8;color:#444441;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.earlier-row span:last-child{color:#888780;white-space:nowrap;padding-left:8px}\n' +
+    '</style>\n</head>\n<body>\n\n<div class="page">\n\n' +
+    '  <div class="sidebar">\n    <div class="name">' + esc(r.name || '') + '</div>\n    <div class="tagline">' + esc(r.tagline || '') + '</div>\n\n' +
+    '    <div class="contact-block">' + contactLines + '</div>\n\n' +
+    '    <div class="side-block">\n      <div class="side-h">Skills</div>\n      <div class="side-text">' + skillsStr + '</div>\n    </div>\n\n' +
+    '    <div class="side-block">\n      <div class="side-h">Education</div>\n      ' + eduHTML + '\n    </div>\n\n' +
+    (certHTML ? '    <div class="side-block">\n      <div class="side-h">Certifications</div>\n      <div class="cert-list">' + certHTML + '</div>\n    </div>\n' : '') +
+    '  </div>\n\n' +
+    '  <div class="main">\n    <div class="section-h">Profile</div>\n    <div class="profile-text">' + esc(r.summary || '') + '</div>\n\n' +
+    '    <div class="section-h">Experience</div>\n\n    ' + parts.fullRoles + parts.earlierSection + '\n  </div>\n\n' +
+    '</div>\n\n</body>\n</html>';
+}
+function buildBlueprintHTML(r) {
+  var roleRenderer = function(j) {
+    var ki = j.highlight ? '<div class="ki-row"><span class="ki-chip mono">SIGNATURE WIN</span><span class="ki-text">' + esc(j.highlight) + '</span></div>' : '';
+    var lis = (j.bullets || []).map(function(b) { return '<li>' + esc(b) + '</li>'; }).join('');
+    return '<div class="role"><div class="role-top"><span class="role-title">' + esc(j.title) + '</span><span class="role-dates mono">' + esc(j.dates) + '</span></div><div class="role-co">' + esc(j.company) + '</div>' + ki + '<ul>' + lis + '</ul></div>';
+  };
+  var earlierHeader = '<div class="section-h mono" style="margin-top:4px;">// EARLIER EXPERIENCE</div>';
+  var expHTML = (r.experience || []).map(function(j) {
+    if (j.condensed) { return '<div class="earlier-row"><span>' + esc(j.title) + ' &middot; ' + esc(j.company) + '</span><span class="mono">' + esc(j.dates) + '</span></div>'; }
+    return roleRenderer(j);
+  });
+  var fullRoles = expHTML.filter(function(h, i) { return !(r.experience[i] || {}).condensed; }).join('\n');
+  var earlierRows = expHTML.filter(function(h, i) { return !!(r.experience[i] || {}).condensed; }).join('\n');
+  var earlierSection = earlierRows.length ? '\n    ' + earlierHeader + '\n    ' + earlierRows : '';
+  var skillsStr = (r.skills || []).map(esc).join(' &middot; ');
+  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu-deg">' + esc(e.degree || '') + '</div><div class="edu-sub">' + esc(e.sub || '') + '</div>'; }).join('');
+  var certHTML = (r.certifications || []).map(esc).join('<br>');
+  var contactParts = esc(r.contact || '').split(/ \u00B7 |\n/).filter(Boolean).map(function(p) { return '<span>' + p + '</span>'; }).join('');
+
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<style>\n' +
+    '@page{size:Letter;margin:0}\n' +
+    '*{margin:0;padding:0;box-sizing:border-box}\n' +
+    'html,body{font-family:-apple-system,\'Segoe UI\',Helvetica,Arial,sans-serif;color:#1a1a1a;background:#ffffff}\n' +
+    'body{font-size:9.3pt;line-height:1.42}\n' +
+    '.mono{font-family:\'SFMono-Regular\',Consolas,\'DejaVu Sans Mono\',monospace}\n' +
+    '.top-rule{height:4px;background:#0F6E56;width:100%}\n' +
+    '.header{padding:0.32in 0.55in 0.18in 0.55in}\n' +
+    '.name{font-size:22pt;font-weight:700;color:#1a1a1a;letter-spacing:0.5px}\n' +
+    '.contact-row{display:flex;gap:18px;font-size:8.6pt;color:#5F5E5A;margin-top:6px}\n' +
+    '.page-body{display:flex;border-top:0.5px solid #e2e2dd}\n' +
+    '.sidebar{width:36%;background:#F1EFE8;border-right:0.5px solid #d8d6cd;padding:0.3in 0.4in 0.5in 0.55in}\n' +
+    '.side-h{font-size:8.6pt;font-weight:700;color:#0F6E56;letter-spacing:1px;margin-bottom:7px}\n' +
+    '.side-block{margin-bottom:18px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.side-text{font-size:9pt;line-height:1.75;color:#444441}\n' +
+    '.skill-cat{font-size:8.3pt;font-weight:700;color:#0F6E56;margin:9px 0 3px}\n' +
+    '.edu-deg{font-size:9.3pt;font-weight:600;color:#1a1a1a}\n' +
+    '.edu-sub{font-size:8.6pt;line-height:1.5;color:#888780;margin-top:2px}\n' +
+    '.cert-list{font-size:8.8pt;line-height:1.75;color:#444441}\n' +
+    '.main{width:64%;padding:0.3in 0.55in 0.5in 0.45in}\n' +
+    '.section-h{font-size:8.6pt;font-weight:700;color:#0F6E56;letter-spacing:1px;margin-bottom:8px}\n' +
+    '.profile-text{font-size:9.5pt;line-height:1.6;color:#444441;margin:0 0 18px}\n' +
+    '.role{margin-bottom:13px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.role-top{display:flex;justify-content:space-between;align-items:baseline}\n' +
+    '.role-title{font-size:10.3pt;font-weight:700;color:#1a1a1a}\n' +
+    '.role-dates{font-size:8pt;color:#888780;white-space:nowrap;padding-left:8px;letter-spacing:0.4px}\n' +
+    '.role-co{font-size:9.5pt;color:#0F6E56;font-weight:600;margin-top:1px}\n' +
+    '.ki-row{display:flex;align-items:flex-start;gap:8px;margin:9px 0;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.ki-chip{font-size:7.3pt;font-weight:700;color:#0F6E56;background:#E1F5EE;padding:3px 7px;border-radius:3px;white-space:nowrap;letter-spacing:0.5px;flex-shrink:0}\n' +
+    '.ki-text{font-size:9.3pt;color:#0F6E56;font-weight:600;line-height:1.4}\n' +
+    'ul{list-style:none;margin-top:6px}\n' +
+    'li{position:relative;padding-left:13px;margin-bottom:3px;color:#444441;font-size:9pt;line-height:1.4}\n' +
+    'li::before{content:"\u2192";position:absolute;left:0;top:0;color:#0F6E56;font-size:8pt}\n' +
+    '.earlier-row{display:flex;justify-content:space-between;font-size:8.7pt;padding:3px 0;border-bottom:0.5px solid #e2e2dd;color:#444441;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.earlier-row span:last-child{color:#888780;white-space:nowrap;padding-left:8px}\n' +
+    '</style>\n</head>\n<body>\n\n<div class="top-rule"></div>\n\n' +
+    '<div class="header">\n  <div class="name">' + esc(r.name || '') + '</div>\n  <div class="contact-row mono">' + contactParts + '</div>\n</div>\n\n' +
+    '<div class="page-body">\n\n' +
+    '  <div class="sidebar">\n    <div class="side-block">\n      <div class="side-h mono">// SKILLS</div>\n      <div class="side-text">' + skillsStr + '</div>\n    </div>\n\n' +
+    '    <div class="side-block">\n      <div class="side-h mono">// EDUCATION</div>\n      ' + eduHTML + '\n    </div>\n\n' +
+    (certHTML ? '    <div class="side-block">\n      <div class="side-h mono">// CERTIFICATIONS</div>\n      <div class="cert-list">' + certHTML + '</div>\n    </div>\n' : '') +
+    '  </div>\n\n' +
+    '  <div class="main">\n    <div class="section-h mono">// PROFILE</div>\n    <div class="profile-text">' + esc(r.summary || '') + '</div>\n\n' +
+    '    <div class="section-h mono">// EXPERIENCE</div>\n\n    ' + fullRoles + earlierSection + '\n  </div>\n\n' +
+    '</div>\n\n</body>\n</html>';
+}
+function buildBoldHTML(r) {
+  var roleRenderer = function(j) {
+    var ki = j.highlight ? '<div class="ki"><div class="ki-label">Signature win</div><div class="ki-text">' + esc(j.highlight) + '</div></div>' : '';
+    var lis = (j.bullets || []).map(function(b) { return '<li>' + esc(b) + '</li>'; }).join('');
+    return '<div class="role"><div class="role-top"><span class="role-title">' + esc(j.title) + '</span><span class="role-dates">' + esc(j.dates) + '</span></div><div class="role-co">' + esc(j.company) + '</div>' + ki + '<ul>' + lis + '</ul></div>';
+  };
+  var parts = buildExperienceParts(r, roleRenderer, '<div class="section-h" style="margin-top:4px;">EARLIER EXPERIENCE</div>');
+  var skillsStr = (r.skills || []).map(esc).join(' &middot; ');
+  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu-deg">' + esc(e.degree || '') + '</div><div class="edu-sub">' + esc(e.sub || '') + '</div>'; }).join('');
+  var certHTML = (r.certifications || []).map(esc).join('<br>');
+  var contactStr = esc(r.contact || '').replace(/\n/g, ' &middot; ');
+
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<style>\n' +
+    '@page{size:Letter;margin:0}\n' +
+    '*{margin:0;padding:0;box-sizing:border-box}\n' +
+    'html,body{font-family:-apple-system,\'Segoe UI\',Helvetica,Arial,sans-serif;color:#1a1a1a;background:#ffffff}\n' +
+    'body{font-size:9.3pt;line-height:1.42}\n' +
+    '.header-band{background:#0C447C;padding:0.42in 0.55in 0.3in 0.55in}\n' +
+    '.name{font-size:24pt;font-weight:700;color:#ffffff;letter-spacing:0.5px}\n' +
+    '.tagline-row{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;flex-wrap:wrap;gap:8px}\n' +
+    '.tagline{font-size:10pt;color:#B5D4F4;font-weight:600}\n' +
+    '.contact{font-size:8.4pt;color:#85B7EB}\n' +
+    '.page-body{display:flex}\n' +
+    '.sidebar{width:35%;padding:0.32in 0.4in 0.5in 0.55in}\n' +
+    '.side-h{font-size:8.8pt;font-weight:700;color:#0C447C;letter-spacing:1px;margin-bottom:7px}\n' +
+    '.side-block{margin-bottom:18px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.side-text{font-size:9pt;line-height:1.7;color:#444441}\n' +
+    '.skill-cat{font-size:8.3pt;font-weight:700;color:#185FA5;margin:9px 0 3px}\n' +
+    '.edu-deg{font-size:9.3pt;font-weight:600;color:#1a1a1a}\n' +
+    '.edu-sub{font-size:8.6pt;line-height:1.5;color:#888780;margin-top:2px}\n' +
+    '.cert-list{font-size:8.8pt;line-height:1.75;color:#444441}\n' +
+    '.main{width:65%;padding:0.32in 0.55in 0.5in 0.4in}\n' +
+    '.section-h{font-size:8.8pt;font-weight:700;color:#0C447C;letter-spacing:1px;margin-bottom:11px}\n' +
+    '.role{margin-bottom:14px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.role-top{display:flex;justify-content:space-between;align-items:baseline}\n' +
+    '.role-title{font-size:10.3pt;font-weight:700;color:#1a1a1a}\n' +
+    '.role-dates{font-size:8pt;color:#888780;white-space:nowrap;padding-left:8px}\n' +
+    '.role-co{font-size:9.5pt;color:#185FA5;font-weight:600;margin-top:1px}\n' +
+    '.ki{background:#E6F1FB;border-radius:4px;padding:8px 11px;margin:8px 0;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.ki-label{font-size:7pt;font-weight:700;color:#185FA5;letter-spacing:1px;text-transform:uppercase}\n' +
+    '.ki-text{font-size:9.3pt;color:#0C447C;font-weight:700;line-height:1.4;margin-top:1px}\n' +
+    'ul{list-style:none;margin-top:6px}\n' +
+    'li{position:relative;padding-left:13px;margin-bottom:3px;color:#444441;font-size:9pt;line-height:1.4}\n' +
+    'li::before{content:"\u25AA";position:absolute;left:0;top:3px;color:#185FA5;font-size:7pt}\n' +
+    '.earlier-row{display:flex;justify-content:space-between;font-size:8.7pt;padding:3px 0;border-bottom:0.5px solid #e2e2dd;color:#444441;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.earlier-row span:last-child{color:#888780;white-space:nowrap;padding-left:8px}\n' +
+    '</style>\n</head>\n<body>\n\n' +
+    '  <div class="header-band">\n    <div class="name">' + esc(r.name || '') + '</div>\n    <div class="tagline-row">\n      <span class="tagline">' + esc(r.tagline || '') + '</span>\n      <span class="contact">' + contactStr + '</span>\n    </div>\n  </div>\n\n' +
+    '  <div class="page-body">\n\n' +
+    '    <div class="sidebar">\n      <div class="side-block">\n        <div class="side-h">PROFILE</div>\n        <div class="side-text">' + esc(r.summary || '') + '</div>\n      </div>\n\n' +
+    '      <div class="side-block">\n        <div class="side-h">SKILLS</div>\n        <div class="side-text">' + skillsStr + '</div>\n      </div>\n\n' +
+    '      <div class="side-block">\n        <div class="side-h">EDUCATION</div>\n        ' + eduHTML + '\n      </div>\n\n' +
+    (certHTML ? '      <div class="side-block">\n        <div class="side-h">CERTIFICATIONS</div>\n        <div class="cert-list">' + certHTML + '</div>\n      </div>\n' : '') +
+    '    </div>\n\n' +
+    '    <div class="main">\n      <div class="section-h">EXPERIENCE</div>\n\n      ' + parts.fullRoles + parts.earlierSection + '\n    </div>\n\n' +
+    '  </div>\n\n</body>\n</html>';
+}
+function parserDates(j) { return (j && (j.datesFull || j.dates)) || ''; }
+
+function buildParserHTML(r) {
+  var bullet = function(t) { return '<li><span class="dot">•</span> ' + esc(t) + '</li>'; };
+  var jobsHTML = (r.experience || []).map(function(j) {
+    var meta = [j.company, j.location, parserDates(j)].filter(Boolean).map(esc).join(' | ');
+    var items = [j.highlight].concat(j.bullets || []).filter(Boolean);
+    return '<div class="job"><div class="job-head"><div class="job-title">' + esc(j.title) + '</div>' +
+      (meta ? '<div class="job-meta">' + meta + '</div>' : '') + '</div>' +
+      (items.length ? '<ul>' + items.map(bullet).join('') + '</ul>' : '') + '</div>';
+  }).join('\n');
+  var contactHtml = esc(r.contact || '').split(/ · |\n/).filter(Boolean).map(function(part) { return '<span class="nb">' + part + '</span>'; }).join(' | ');
+  var skillsStr = (r.skills || []).map(esc).join(', ');
+  var eduHTML = (r.education || []).map(function(e) { return '<div class="edu"><div class="edu-deg">' + esc(e.degree || '') + '</div>' + (e.sub ? '<div>' + esc(e.sub) + '</div>' : '') + '</div>'; }).join('');
+  var certHTML = (r.certifications || []).filter(Boolean).map(bullet).join('');
+  var section = function(heading, body) { return body ? '<h2>' + heading + '</h2>\n' + body + '\n' : ''; };
+
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<style>\n' +
+    '@page{size:Letter;margin:0}\n' +
+    '*{margin:0;padding:0;box-sizing:border-box}\n' +
+    'html,body{font-family:Arial,Helvetica,sans-serif;color:#111111;background:#ffffff}\n' +
+    'body{font-size:10pt;line-height:1.38}\n' +
+    'table.sheet{width:100%;border-collapse:collapse}\n' +
+    '.sheet td{padding:0 0.7in;vertical-align:top}\n' +
+    '.pg-space{height:0.5in}\n' +
+    '.name{font-size:19pt;font-weight:700;text-align:center;text-transform:uppercase;line-height:1.15}\n' +
+    '.tagline,.contact{text-align:center}\n' +
+    '.tagline{margin-top:3px}\n' +
+    '.nb{white-space:nowrap}\n' +
+    'h2{font-size:11.5pt;font-weight:700;margin:13px 0 4px;break-after:avoid;page-break-after:avoid}\n' +
+    '.job{margin-bottom:8px}\n' +
+    '.job-head{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}\n' +
+    '.job-title,.edu-deg{font-weight:700}\n' +
+    'ul{list-style:none;margin-top:2px}\n' +
+    'li{padding-left:9pt;text-indent:-9pt;margin-bottom:1.5px;break-inside:avoid;page-break-inside:avoid}\n' +
+    '.dot{display:inline-block;width:6.2pt;text-indent:0}\n' +
+    '.edu{margin-bottom:4px}\n' +
+    '</style>\n</head>\n<body>\n' +
+    '<table class="sheet" role="presentation">\n<thead><tr><td><div class="pg-space"></div></td></tr></thead>\n<tfoot><tr><td><div class="pg-space"></div></td></tr></tfoot>\n<tbody><tr><td>\n' +
+    '<div class="name">' + esc(r.name || '') + '</div>\n' +
+    (r.tagline ? '<div class="tagline">' + esc(r.tagline) + '</div>\n' : '') +
+    (contactHtml ? '<div class="contact">' + contactHtml + '</div>\n' : '') +
+    section('SUMMARY', r.summary ? '<div>' + esc(r.summary) + '</div>' : '') +
+    section('SKILLS', skillsStr ? '<div>' + skillsStr + '</div>' : '') +
+    section('EXPERIENCE', jobsHTML) +
+    section('EDUCATION', eduHTML) +
+    section('CERTIFICATIONS', certHTML ? '<ul>' + certHTML + '</ul>' : '') +
+    '</td></tr></tbody>\n</table>\n</body>\n</html>';
+}
+function atsText(r) {
+  var L = [];
+  if (r.name) { L.push((r.name || '').toUpperCase()); }
+  if (r.contact) { L.push((r.contact || '').replace(/ \u00B7 /g, ' | ')); }
+  L.push('');
+  if (r.summary) { L.push('SUMMARY'); L.push(r.summary); L.push(''); }
+  if ((r.experience || []).length) {
+    L.push('EXPERIENCE');
+    r.experience.forEach(function(j) {
+      L.push((j.title || '') + (j.company ? '  \u2014  ' + j.company : ''));
+      var m = [j.location, parserDates(j)].filter(Boolean).join('  |  ');
+      if (m) { L.push(m); }
+      (j.bullets || []).forEach(function(b) { L.push('- ' + b); });
+      L.push('');
+    });
+  }
+  if ((r.skills || []).length) { L.push('SKILLS'); L.push(r.skills.join(', ')); L.push(''); }
+  if ((r.education || []).length) { L.push('EDUCATION'); r.education.forEach(function(e) { L.push((e.degree || '') + (e.sub ? ' \u2014 ' + e.sub : '')); }); L.push(''); }
+  if ((r.certifications || []).length) { L.push('CERTIFICATIONS'); r.certifications.forEach(function(c) { L.push(c); }); }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function textSimilarity(a, b) {
+  var norm = function(s) { return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean); };
+  var wa = norm(a), wb = norm(b);
+  if (!wa.length || !wb.length) { return 0; }
+  var setA = {}; wa.forEach(function(w) { setA[w] = true; });
+  var overlap = 0;
+  wb.forEach(function(w) { if (setA[w]) { overlap++; } });
+  return overlap / Math.max(wa.length, wb.length);
+}
+function dedupeHighlightBullets(resume) {
+  if (!resume || !Array.isArray(resume.experience)) { return; }
+  resume.experience.forEach(function(job) {
+    if (!job.highlight || !Array.isArray(job.bullets)) { return; }
+    job.bullets = job.bullets.filter(function(b) {
+      return textSimilarity(job.highlight, b) < 0.8;
+    });
+  });
+}
+function slugifyFilenamePart(s) {
+  return (s || '')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '') // strip accents (é -> e)
+    .replace(/[\\/:*?"<>|]/g, '') // strip characters illegal in filenames
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+function stripCompanySuffix(s) {
+  var suffix = /[\s,]+(inc|incorporated|llc|l\.l\.c|ltd|limited|corp|corporation|co|gmbh|plc|llp|l\.?p|ag|s\.a|pty)\.?$/i;
+  while (suffix.test(s)) s = s.replace(suffix, '');
+  return s.replace(/[\s,&]+$/, '');
+}
+function buildExportFilename(resume, kind) {
+  var nameParts = (resume.name || '').trim().split(/\s+/);
+  var first = nameParts[0] || 'Resume';
+  var last = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
+  var jdTitle = (ANALYSIS && ANALYSIS.targetJobTitle || '').trim();
+  var resumeTitle = ((resume.experience || [])[0] || {}).title || '';
+  var title = jdTitle || resumeTitle || '';
+  var company = stripCompanySuffix((ANALYSIS && ANALYSIS.targetCompany || '').trim());
+  var parts = [first, last, company, title, kind || 'Resume'].map(slugifyFilenamePart).filter(Boolean);
+  return parts.join('_') || kind || 'Resume';
+}
+function withFilenameTitle(html, filename) {
+  return html.replace(/<head>/i, '<head>\n<title>' + esc(filename) + '</title>');
+}
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const TPL = { parser: buildParserHTML, editorial: buildEditorialHTML, slate: buildSlateHTML, blueprint: buildBlueprintHTML, bold: buildBoldHTML };
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('rt_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('rt_' + k, JSON.stringify(v)); } catch (e) {} },
+};
+let D = null; // decisions
+let RESUME = null;
+let abort = null;
+const use = (name) => (window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null));
+const sampleP = use('sample');
+const dbP = use('db');
+const userP = use('user');
+const dlP = use('downloads');
+
+/* ---------- settings ---------- */
+$('model').value = LS.get('model', 'tier:default');
+$('effort').value = LS.get('effort', '');
+if (!$('model').value) $('model').value = 'tier:default';
+$('model').addEventListener('change', () => LS.set('model', $('model').value));
+$('effort').addEventListener('change', () => LS.set('effort', $('effort').value));
+$('style').value = LS.get('style', 'parser');
+if (!$('style').value) $('style').value = 'parser';
+
+/* ---------- résumé sources ---------- */
+let pdfText = '', liPdfText = '';
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hide', p.dataset.pane !== b.dataset.src));
+});
+
+let pdfLib = null;
+function loadScript(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+async function readPdf(file) {
+  if (!pdfLib) {
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    await loadScript(base + 'pdf.min.js');
+    // Web workers from other hosts are blocked here, so run pdf.js's worker on the page.
+    await loadScript(base + 'pdf.worker.min.js');
+    pdfLib = window.pdfjsLib;
+  }
+  const pdf = await pdfLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const c = await (await pdf.getPage(i)).getTextContent();
+    let line = '', lastY = null;
+    c.items.forEach((it) => {
+      const y = it.transform ? it.transform[5] : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) { out.push(line); line = ''; }
+      line += it.str + (it.hasEOL ? '\n' : '');
+      lastY = y;
+    });
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function pdfInput(inputId, stateId, setter) {
+  $(inputId).addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    $(stateId).textContent = 'Reading…';
+    try { const t = await readPdf(f); setter(t); $(stateId).textContent = '✓ ' + f.name + ' (' + t.length.toLocaleString() + ' characters)'; }
+    catch (err) { $(stateId).textContent = 'Could not read that PDF. Paste the text instead.'; }
+  });
+}
+pdfInput('pdfIn', 'pdfState', (t) => { pdfText = t; });
+pdfInput('liPdf', 'liState', (t) => { liPdfText = t; });
+
+/* ---------- saved knowledge base ---------- */
+async function kbDoc() {
+  const db = await dbP, user = await userP;
+  if (!db || !user) return null;
+  const id = await user.id();
+  return id ? db.doc('data/users/' + id + '/kb') : null;
+}
+async function loadKb() {
+  let kb = null;
+  try {
+    const doc = await kbDoc();
+    if (doc) { const snap = await doc.get(); if (snap.exists) kb = Object.assign({}, snap.data()); }
+  } catch (e) {}
+  if (!kb) kb = LS.get('kb', null);
+  if (kb && (kb.pdfText || kb.gdocText || kb.liText)) { KB = kb; showKb(); }
+}
+function showKb() {
+  const names = { pdf: 'PDF', gdoc: 'Text / Google Doc', li: 'LinkedIn' };
+  const parts = ['pdf', 'gdoc', 'li'].filter((k) => (KB[k + 'Text'] || '').trim()).map((k) =>
+    esc(names[k]) + (k === KB.primarySource ? ' (primary)' : '') + ': ' + KB[k + 'Text'].length.toLocaleString() + ' characters');
+  $('kbSaved').innerHTML = '<strong>Saved</strong><br>' + parts.join('<br>') + (KB.originalSummary ? '<br>Summary paragraph saved' : '');
+  $('kbSaved').classList.remove('hide');
+  $('kbForm').classList.add('hide');
+  $('kbEdit').classList.remove('hide');
+  $('s2').classList.remove('off');
+}
+$('kbEdit').addEventListener('click', () => {
+  $('kbForm').classList.remove('hide'); $('kbSaved').classList.add('hide'); $('kbEdit').classList.add('hide');
+  $('gdocIn').value = KB.gdocText || ''; $('liIn').value = KB.liText || ''; $('sumIn').value = KB.originalSummary || '';
+  const r = document.querySelector('input[name=prim][value="' + (KB.primarySource || 'pdf') + '"]'); if (r) r.checked = true;
+  $('pdfState').textContent = KB.pdfText ? 'Saved PDF text on file. Choose a new PDF to replace it.' : 'No file yet';
+});
+$('kbSave').addEventListener('click', async () => {
+  const old = KB || {};
+  const kb = {
+    pdfText: pdfText || old.pdfText || '',
+    gdocText: $('gdocIn').value.trim(),
+    liText: ($('liIn').value.trim() || liPdfText || ''),
+    originalSummary: $('sumIn').value.trim(),
+    primarySource: (document.querySelector('input[name=prim]:checked') || {}).value || 'pdf',
+    updatedAt: Date.now(),
+  };
+  if (!kb.pdfText && !kb.gdocText && !kb.liText) { $('kbMsg').textContent = 'Add at least one source first.'; return; }
+  if (!(kb[kb.primarySource + 'Text'] || '').trim()) { $('kbMsg').textContent = 'The primary source is empty. Pick one you added.'; return; }
+  $('kbMsg').textContent = 'Saving…';
+  let where = 'this browser';
+  try { const doc = await kbDoc(); if (doc) { await doc.set(kb); where = 'your account'; } } catch (e) {}
+  LS.set('kb', kb);
+  KB = kb; pdfText = ''; liPdfText = '';
+  $('kbMsg').textContent = '';
+  showKb();
+  $('kbSaved').insertAdjacentHTML('beforeend', '<br><span class="note">Saved to ' + where + '.</span>');
+});
+
+/* ---------- asking Claude ---------- */
+function sampleOpts(onText) {
+  const m = $('model').value, eff = $('effort').value;
+  const o = { onText, signal: abort.signal, cache: false };
+  if (m.startsWith('tier:')) o.modelTier = m.slice(5);
+  else { o.model = m; o.modelTier = 'complex'; if (eff) o.effort = eff; }
+  return o;
+}
+function parseJson(text) {
+  let s = String(text || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('Claude did not return the expected data. Try again.');
+  return JSON.parse(s.slice(a, b + 1));
+}
+async function ask(system, user, progEl) {
+  const sample = await sampleP;
+  if (!sample) throw new Error('Asking Claude is not available here. Open this page in claude.ai while signed in.');
+  const input = 'INSTRUCTIONS:\n' + system + '\n\n' + user;
+  const t0 = Date.now();
+  const res = await sample(input, sampleOpts(({ text }) => {
+    progEl.textContent = text ? 'Writing… ' + text.length.toLocaleString() + ' characters' : 'Thinking… ' + Math.round((Date.now() - t0) / 1000) + 's';
+  }));
+  if (res.modelApplied) $('modelUsed').textContent = 'Last run used ' + res.modelApplied + '.';
+  if (res.truncated) throw new Error('The answer was cut off before it finished. Try again, or pick a stronger model in Settings.');
+  return parseJson(res.text);
+}
+function errText(e) {
+  if (!e) return 'Something went wrong.';
+  if (e.name === 'AbortError' || e.code === 'aborted') return 'Stopped.';
+  if (e.code === 'not_granted') return 'Claude access was not allowed. Reload and allow it to use the tailor.';
+  if (e.code === 'rate_limited') return 'You have hit a usage limit. Wait a bit, then try again.';
+  return e.message || String(e);
+}
+function running(btn, stop, on) {
+  btn.disabled = on;
+  stop.classList.toggle('hide', !on);
+  if (on) { abort = new AbortController(); btn.dataset.label = btn.textContent; btn.innerHTML = '<span class="busy"></span> Working'; }
+  else { btn.textContent = btn.dataset.label || btn.textContent; }
+}
+$('stop1').addEventListener('click', () => abort && abort.abort());
+$('stop2').addEventListener('click', () => abort && abort.abort());
+
+/* ---------- analyze ---------- */
+$('jd').value = LS.get('jd', '');
+$('jd').addEventListener('input', () => LS.set('jd', $('jd').value));
+$('analyze').addEventListener('click', async () => {
+  const jd = $('jd').value.trim();
+  $('err1').textContent = '';
+  if (!KB) { $('err1').textContent = 'Save your résumé first.'; return; }
+  if (jd.length < 80) { $('err1').textContent = 'Paste the full job posting first.'; return; }
+  running($('analyze'), $('stop1'), true);
+  try {
+    const a = await ask(SYS_A, analyzePrompt(jd), $('prog1'));
+    (a.newBulletPrompts || []).forEach((n) => { n.phrasingIfYes = normalizePlaceholders(n.phrasingIfYes); });
+    ANALYSIS = a;
+    initDecisions(a);
+    renderReview();
+    $('s3').classList.remove('off');
+    $('prog1').textContent = '';
+    $('s3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('err1').textContent = errText(e); $('prog1').textContent = ''; }
+  running($('analyze'), $('stop1'), false);
+});
+
+/* ---------- review ---------- */
+function n(x) { x = parseInt(x, 10); return isFinite(x) && x > 0 ? x : 0; }
+function initDecisions(a) {
+  D = { titles: {}, bullets: {}, news: {}, keep: new Set(), add: new Set() };
+  (a.titleSuggestions || []).forEach((t, i) => { D.titles['t' + i] = { on: true, text: t.suggested || '', s: t }; });
+  (a.bulletRewrites || []).forEach((b, i) => { D.bullets['b' + i] = { on: true, text: b.rewritten || '', s: b }; });
+  (a.newBulletPrompts || []).forEach((q, i) => { D.news['n' + i] = { on: false, text: q.readyMade || q.phrasingIfYes || '', picks: {}, s: q }; });
+  const sk = a.skills || {};
+  (sk.prioritized || []).forEach((x) => { if (!isDegreeSkill(x)) D.keep.add(String(x)); });
+  (sk.toAdd || []).forEach((x) => { const name = typeof x === 'string' ? x : (x && x.skill); if (name && !isDegreeSkill(name)) D.add.add(name); });
+}
+function addGain(name) { const t = ((ANALYSIS.skills || {}).toAdd || []).find((x) => x && x.skill === name); return t || {}; }
+function currentScore() {
+  const start = n((ANALYSIS.match || {}).startScore);
+  let g = 0; const closed = new Set();
+  const take = (s) => { g += n(s.gain); if (s.closes) closed.add(s.closes); };
+  Object.values(D.titles).forEach((d) => d.on && take(d.s));
+  Object.values(D.bullets).forEach((d) => d.on && take(d.s));
+  Object.values(D.news).forEach((d) => d.on && take(d.s));
+  D.add.forEach((name) => take(addGain(name)));
+  return { start, now: Math.min(100, start + g), closed };
+}
+function renderScore() {
+  const { start, now, closed } = currentScore();
+  $('score').innerHTML = now + '<small> / 100</small>';
+  $('scoreNote').textContent = now > start ? 'Started at ' + start + '. Your picks add ' + (now - start) + '.' : 'Match as your résumé stands. Switch suggestions on to raise it.';
+  $('mStart').style.width = start + '%';
+  $('mNow').style.width = now + '%';
+  const miss = (ANALYSIS.match || {}).missingMustHaves || [];
+  $('miss').innerHTML = miss.length ? miss.map((m) => '<span class="tag ' + (closed.has(m) ? 'done' : 'miss') + '">' + (closed.has(m) ? '✓ ' : 'Missing: ') + esc(m) + '</span>').join('') : '';
+}
+function meta(s) {
+  return '<span class="gain">' + (n(s.gain) ? '+' + n(s.gain) : '+0') + '</span>' +
+    (s.closes ? '<span class="tag done">' + esc(s.closes) + '</span>' : '') +
+    (s.company ? '<span>' + esc(s.company) + '</span>' : '');
+}
+function seg(k, id, on, yes, no) {
+  return '<span class="seg"><button data-k="' + k + '" data-id="' + id + '" data-v="1" class="' + (on ? 'on' : '') + '">' + yes + '</button>' +
+    '<button data-k="' + k + '" data-id="' + id + '" data-v="0" class="' + (on ? '' : 'on') + '">' + no + '</button></span>';
+}
+function renderReview() {
+  const a = ANALYSIS;
+  $('target').textContent = [a.targetJobTitle, a.targetCompany].filter(Boolean).join(' at ');
+  let h = '';
+  const sk = a.skills || {};
+  const adds = (sk.toAdd || []).map((x) => (typeof x === 'string' ? { skill: x } : x)).filter((x) => x && x.skill && !isDegreeSkill(x.skill));
+  if (adds.length || (sk.prioritized || []).length) {
+    h += '<h3>Skills</h3><p class="note">Tap to switch a skill on or off. Green ones go on the résumé.</p>';
+    if (adds.length) h += '<div class="chips">' + adds.map((x) => '<button class="chip' + (D.add.has(x.skill) ? ' on' : '') + '" data-skill="add" data-name="' + esc(x.skill) + '">+ ' + esc(x.skill) + (n(x.gain) ? ' (+' + n(x.gain) + ')' : '') + '</button>').join('') + '</div>';
+    if ((sk.prioritized || []).length) h += '<div class="chips" style="margin-top:10px">' + sk.prioritized.filter((x) => !isDegreeSkill(x)).map((x) => '<button class="chip' + (D.keep.has(String(x)) ? ' on' : '') + '" data-skill="keep" data-name="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+  }
+  const block = (title, k, items, was) => {
+    const ids = Object.keys(D[k]); if (!ids.length) return '';
+    return '<h3>' + title + '</h3>' + ids.map((id) => {
+      const d = D[k][id];
+      return '<div class="item' + (d.on ? '' : ' skip') + '" id="it-' + id + '"><div class="meta">' + meta(d.s) + seg(k, id, d.on, 'Use', 'Skip') + '</div>' +
+        (was(d.s) ? '<div class="was">' + esc(was(d.s)) + '</div>' : '') +
+        '<textarea class="small" data-edit="' + k + '" data-id="' + id + '">' + esc(d.text) + '</textarea>' +
+        (d.s.rationale ? '<div class="why">' + esc(d.s.rationale) + '</div>' : '') + '</div>';
+    }).join('');
+  };
+  h += block('Title changes', 'titles', a.titleSuggestions, (s) => s.original);
+  h += block('Bullet rewrites', 'bullets', a.bulletRewrites, (s) => s.original);
+  const qids = Object.keys(D.news);
+  if (qids.length) {
+    h += '<h3>Did you…?</h3><p class="note">Only say yes if it is true. A yes adds the bullet; pick details to fill it in, or edit the text.</p>';
+    h += qids.map((id) => {
+      const d = D.news[id], q = d.s;
+      const blanks = (q.blanks || []).filter((b) => b && b.token && (b.options || []).length);
+      return '<div class="item' + (d.on ? '' : ' skip') + '" id="it-' + id + '"><div class="meta">' + meta(q) + seg('news', id, d.on, 'Yes', 'No') + '</div>' +
+        '<p><strong>' + esc(q.question) + '</strong></p>' +
+        '<div class="' + (d.on ? '' : 'hide') + '" data-yes="' + id + '">' +
+        blanks.map((b) => '<div class="note" style="margin-top:6px">' + esc(b.token.replace(/_/g, ' ').toLowerCase()) + '</div><div class="chips">' +
+          b.options.map((o) => '<button class="chip' + (d.picks[b.token] === o ? ' on' : '') + '" data-fill="' + id + '" data-tok="' + esc(b.token) + '" data-opt="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>').join('') +
+        '<textarea class="small" data-edit="news" data-id="' + id + '" style="margin-top:8px">' + esc(d.text) + '</textarea></div></div>';
+    }).join('');
+  }
+  $('review').innerHTML = h;
+  renderScore();
+}
+$('review').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) {
+    const d = D[b.dataset.k][b.dataset.id]; d.on = b.dataset.v === '1';
+    const it = $('it-' + b.dataset.id);
+    it.classList.toggle('skip', !d.on);
+    it.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.v === (d.on ? '1' : '0')));
+    const y = it.querySelector('[data-yes]'); if (y) y.classList.toggle('hide', !d.on);
+  } else if (b.dataset.skill) {
+    const set = D[b.dataset.skill], nm = b.dataset.name;
+    if (set.has(nm)) set.delete(nm); else set.add(nm);
+    b.classList.toggle('on', set.has(nm));
+  } else if (b.dataset.fill) {
+    const d = D.news[b.dataset.fill];
+    d.picks[b.dataset.tok] = b.dataset.opt;
+    let t = d.s.phrasingIfYes || '';
+    Object.keys(d.picks).forEach((tok) => { t = t.split(tok).join(d.picks[tok]); });
+    d.text = t;
+    const it = $('it-' + b.dataset.fill);
+    it.querySelector('textarea').value = t;
+    it.querySelectorAll('[data-tok="' + CSS.escape(b.dataset.tok) + '"]').forEach((x) => x.classList.toggle('on', x === b));
+  }
+  renderScore();
+});
+$('review').addEventListener('input', (e) => {
+  const t = e.target; if (t.dataset.edit) D[t.dataset.edit][t.dataset.id].text = t.value;
+});
+
+/* ---------- build ---------- */
+$('build').addEventListener('click', async () => {
+  $('err2').textContent = '';
+  const titles = Object.values(D.titles).filter((d) => d.on && d.text.trim()).map((d) => ({ company: d.s.company, original: d.s.original, use: d.text.trim() }));
+  const bullets = Object.values(D.bullets).filter((d) => d.on && d.text.trim()).map((d) => ({ company: d.s.company, text: d.text.trim() }));
+  const newsD = Object.values(D.news).filter((d) => d.on && d.text.trim());
+  const left = newsD.filter((d) => (d.s.blanks || []).some((b) => b && b.token && d.text.includes(b.token)));
+  if (left.length) { $('err2').textContent = 'Fill in or reword the blanks still in capitals in: ' + left.map((d) => '"' + d.s.question + '"').join(', '); return; }
+  const news = newsD.map((d) => d.text.trim());
+  const skills = Array.from(D.keep).concat(Array.from(D.add));
+  running($('build'), $('stop2'), true);
+  try {
+    const r = await ask(SYS_B, assemblePrompt(titles, bullets, news, skills), $('prog2'));
+    dedupeHighlightBullets(r);
+    if (Array.isArray(r.skills)) r.skills = r.skills.filter((x) => !isDegreeSkill(x, r.education));
+    RESUME = r;
+    $('prog2').textContent = '';
+    $('s4').classList.remove('off');
+    renderOut();
+    $('s4').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('err2').textContent = errText(e); $('prog2').textContent = ''; }
+  running($('build'), $('stop2'), false);
+});
+
+/* ---------- output ---------- */
+function fileBase() { return buildExportFilename(RESUME); }
+function fullHtml() { return withFilenameTitle(TPL[$('style').value](RESUME), fileBase()); }
+function renderOut() {
+  const html = TPL[$('style').value](RESUME);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('link[rel=stylesheet]').forEach((l) => {
+    if (/^https:\/\/fonts\.googleapis\.com\//.test(l.href) && !document.querySelector('link[href="' + CSS.escape(l.href) + '"]')) {
+      const x = document.createElement('link'); x.rel = 'stylesheet'; x.href = l.href; document.head.appendChild(x);
+    }
+  });
+  const css = Array.from(doc.querySelectorAll('style')).map((s) => s.textContent).join('\n')
+    .replace(/@page[^{]*\{[^}]*\}/g, '')
+    .replace(/(^|[\s,}])(html|body)(?=[\s,{.:])/g, '$1.pg');
+  const sheet = $('sheet');
+  const root = sheet.shadowRoot || sheet.attachShadow({ mode: 'open' });
+  root.innerHTML = '<style>:host{display:block}.pg{width:816px;transform-origin:0 0;background:#fff;color:#111}' + css + '</style><div class="pg"></div>';
+  const pg = root.querySelector('.pg');
+  Array.from(doc.body.childNodes).forEach((c) => pg.appendChild(document.importNode(c, true)));
+  fit();
+  $('ats').textContent = atsText(RESUME);
+}
+function fit() {
+  const sheet = $('sheet'); const pg = sheet.shadowRoot && sheet.shadowRoot.querySelector('.pg'); if (!pg) return;
+  const z = Math.min(1, sheet.clientWidth / 816);
+  pg.style.transform = 'scale(' + z + ')';
+  sheet.style.height = Math.ceil(pg.scrollHeight * z) + 'px';
+}
+const ro = new ResizeObserver(fit); ro.observe($('sheet'));
+$('style').addEventListener('change', () => { LS.set('style', $('style').value); if (RESUME) renderOut(); });
+async function save(name, data) {
+  const dl = await dlP;
+  if (!dl) { $('outMsg').textContent = 'Downloads are not available in this view. Use Copy instead.'; return; }
+  try { await dl.save({ filename: name, data }); $('outMsg').textContent = 'Saved ' + name; }
+  catch (e) { $('outMsg').textContent = e && e.code === 'declined' ? '' : 'Could not save: ' + (e && e.message || e); }
+}
+$('dlHtml').addEventListener('click', () => RESUME && save(fileBase() + '.html', fullHtml()));
+$('dlAts').addEventListener('click', () => RESUME && save(fileBase() + '_ATS.txt', atsText(RESUME) + '\n'));
+$('cpAts').addEventListener('click', async () => {
+  if (!RESUME) return;
+  try { await navigator.clipboard.writeText(atsText(RESUME)); $('outMsg').textContent = 'ATS text copied.'; }
+  catch (e) { $('outMsg').textContent = 'Copy was blocked. Select the text under ATS plain text and copy it.'; }
+});
+
+loadKb();
+}
+</script>
+</body>
+</html>
