@@ -1498,29 +1498,38 @@
     if (activeAbort) { activeAbort.abort(); activeAbort = null; }
   }
 
-  // Prompt caching. Tailor and Build resend the same instructions and the
-  // same résumé materials on every run; only the job and the approved edits
-  // change. Marking the end of each stable part lets Anthropic serve it from
-  // cache on the next run of that step instead of billing it in full. The
-  // D1 log shows ~60% of runs start within an hour of the previous one but
-  // only ~30% within five minutes, so the 1-hour lifetime is used: its
-  // write costs 2x (vs 1.25x) but most repeat runs would miss a 5-minute
-  // entry. Caching is a prefix match, so nothing that changes per run may
-  // sit before a marker. The cover letter's Polish is rare and its prompt is
-  // under the cacheable minimum, so it isn't marked.
+  // Prompt caching. Tailor and Build both send your résumé materials, and a
+  // Build usually follows a Tailor within minutes, so the materials go FIRST
+  // in both requests as one byte-identical cached block. Each step's own
+  // instructions follow as a mid-conversation system message, after the
+  // per-run text (the job, or the approved edits), so they never break the
+  // shared prefix. Caching is a prefix match: nothing that changes per run
+  // may sit before the marker, and Tailor and Build must use the same model
+  // and effort for Build to hit (Settings links the two efforts by default).
+  // The D1 log shows ~60% of runs start within an hour of the previous one
+  // but only ~30% within five minutes, so the 1-hour lifetime is used.
+  // The cover letter's Polish is rare and short, so it isn't cached.
   var CACHED_CALLS = { analyze: true, assemble: true };
   var CACHE_MARK = { type: 'ephemeral', ttl: '1h' };
-  function buildSystem(system, callType) {
-    if (!CACHED_CALLS[callType]) { return system; }
-    return [{ type: 'text', text: system, cache_control: CACHE_MARK }];
-  }
+  // The materials block both steps open with. Its label and text must stay
+  // identical between Tailor and Build, or Build stops reusing the cache.
+  function materialsBlock() { return 'CANDIDATE MATERIALS:\n' + kbText(); }
+  // Set false for the session if the API refuses a role:"system" message
+  // (models before Opus 4.8, or Sonnet 5). The instructions then go in the
+  // top-level system field, and only runs of the same step share a cache.
+  var midSystemSupported = true;
   // `user` is a string, or [stablePart, perRunPart] from splitForCache().
-  function buildUserContent(user, callType) {
-    if (!Array.isArray(user)) { return user; }
-    if (!CACHED_CALLS[callType]) { return user.join(''); }
+  // Returns { system, messages, midSystem } for the request body.
+  function buildPrompt(system, user, callType) {
+    if (!CACHED_CALLS[callType] || !Array.isArray(user)) {
+      return { system: system, messages: [{ role: 'user', content: Array.isArray(user) ? user.join('') : user }], midSystem: false };
+    }
     var blocks = [{ type: 'text', text: user[0], cache_control: CACHE_MARK }];
     if (user[1]) { blocks.push({ type: 'text', text: user[1] }); }
-    return blocks;
+    if (midSystemSupported) {
+      return { system: undefined, messages: [{ role: 'user', content: blocks }, { role: 'system', content: system }], midSystem: true };
+    }
+    return { system: [{ type: 'text', text: system, cache_control: CACHE_MARK }], messages: [{ role: 'user', content: blocks }], midSystem: false };
   }
   // Splits a prompt into the part that repeats across runs (it starts with
   // `stable`) and the part that doesn't. The prompt text sent is unchanged;
@@ -1537,6 +1546,7 @@
     // Deep effort levels need more output room (thinking + answer share it).
     var lvl = effort ? effortLevel(effort) : null;
     if (lvl && lvl.minMaxTokens && (maxTok || 0) < lvl.minMaxTokens) { maxTok = lvl.minMaxTokens; }
+    var prompt = buildPrompt(system, user, callType);
     var timedOut = false;
     var timer = setTimeout(function() { timedOut = true; abortActiveRequest(); }, REQUEST_TIMEOUT_MS);
     return fetch(url, {
@@ -1544,8 +1554,7 @@
       headers: { 'content-type': 'application/json', 'x-proxy-token': CFG.proxyToken || '' },
       signal: activeAbort ? activeAbort.signal : undefined,
       body: JSON.stringify({
-        model: CFG.model, max_tokens: maxTok || 2500,
-        system: buildSystem(system, callType), messages: [{ role: 'user', content: buildUserContent(user, callType) }],
+        model: CFG.model, max_tokens: maxTok || 2500, system: prompt.system, messages: prompt.messages,
         // Effort controls thinking depth. Wire format per Anthropic's docs:
         // a top-level output_config object. Chosen per step so Tailor and
         // Build can run at different depths, limited to levels the model
@@ -1572,9 +1581,15 @@
       if (res.status === 401) {
         throw new Error('Your Worker rejected the proxy token. Enter the same value as the Worker’s PROXY_TOKEN secret under Settings → Proxy token, then save.');
       }
-      if (res.status === 400 && effortParamSupported) {
+      if (res.status === 400 && (effortParamSupported || prompt.midSystem)) {
         return res.text().then(function(detail) {
-          if (/output_config|effort/i.test(detail)) {
+          if (prompt.midSystem && /role.{0,4}system|system.{0,40}not supported/i.test(detail)) {
+            var sysMarker = new Error('system message rejected');
+            sysMarker.__midSystemRejected = true;
+            sysMarker.__detail = detail.slice(0, 200);
+            throw sysMarker;
+          }
+          if (effortParamSupported && /output_config|effort/i.test(detail)) {
             // Signal upward rather than retrying here: a retry inside this
             // chain would resolve to a finished result object, which the
             // trailing .then() would then misread as a raw API response.
@@ -1634,7 +1649,12 @@
       if (err && err.__effortRejected) {
         console.warn('[Résumé Tailor] API rejected the effort parameter; retrying without it for the rest of this session.', err.__detail || '');
         effortParamSupported = false;
-        return callClaudeOnce(system, user, maxTok, callType);
+        return callClaude(system, user, maxTok, callType);
+      }
+      if (err && err.__midSystemRejected) {
+        console.warn('[Résumé Tailor] This model refused a mid-conversation system message; sending instructions as the system prompt for the rest of this session.', err.__detail || '');
+        midSystemSupported = false;
+        return callClaude(system, user, maxTok, callType);
       }
       throw err;
     });
@@ -1831,7 +1851,7 @@
     rt$('rt-analyzeStop').classList.remove('hidden');
     rt$('rt-match').classList.add('hidden');
     var user = 'CANDIDATE MATERIALS:\n' + kbText() + '\n\nTARGET JOB DESCRIPTION:\n' + cleanJD(jd) + '\n\nReturn JSON exactly:\n{\n  "allCompanies":["..."],\n  "targetJobTitle":"",\n  "targetCompany":"",\n  "match":{"startScore":0,"missingMustHaves":["..."]},\n  "titleSuggestions":[{"id":"t1","company":"","original":"","suggested":"","rationale":"","gain":0,"closes":""}],\n  "bulletRewrites":[{"id":"b1","company":"","original":"","rewritten":"","rationale":"","gain":0,"closes":""}],\n  "newBulletPrompts":[{"id":"n1","company":"","question":"Did you \u2026?","phrasingIfYes":"","blanks":[{"token":"","options":["..."]}],"readyMade":"","keywords":["..."],"rationale":"","gain":0,"closes":""}],\n  "skills":{"prioritized":["..."],"toAdd":[{"skill":"","note":"","gain":0,"closes":""}],"considerDropping":["..."]}\n}\nMax ~6 items per array, except allCompanies, which must be complete, and skills.toAdd, which may have up to 10. skills.prioritized = the candidate\'s real, JD-relevant skills, best first.';
-    callClaudeAndParse(SYS_A, splitForCache(user, 'CANDIDATE MATERIALS:\n' + kbText()), ANALYZE_MAX_TOKENS, 'analyze').then(function(parsed) {
+    callClaudeAndParse(SYS_A, splitForCache(user, materialsBlock()), ANALYZE_MAX_TOKENS, 'analyze').then(function(parsed) {
       ANALYSIS = parsed;
       LAST_JD = jd;
       (ANALYSIS.newBulletPrompts || []).forEach(function(n) { n.phrasingIfYes = normalizePlaceholders(n.phrasingIfYes); });
@@ -2485,8 +2505,8 @@
     var bullets = Object.values(DECISIONS.bullets).filter(function(d) { return d.status === 'approved'; }).map(function(d) { return { company: d.company, text: d.text }; });
     var news = Object.values(DECISIONS.news).filter(function(d) { return d.status === 'approved'; }).map(function(d) { return d.text; });
     var skills = Array.from(DECISIONS.skills.keep).concat(Array.from(DECISIONS.skills.add));
-    var user = 'ORIGINAL MATERIALS:\n' + kbText() + '\nAPPROVED TITLE CHANGES: ' + JSON.stringify(titles) + '\nAPPROVED REWRITTEN BULLETS: ' + JSON.stringify(bullets) + '\nAPPROVED NEW BULLETS: ' + JSON.stringify(news) + '\nFINAL SKILLS: ' + JSON.stringify(skills) + '\n\nBuild the complete r\u00E9sum\u00E9. Use approved titles \u2014 apply them to matching roles whether the role is condensed or not (a condensed row still shows the title, just without bullets). Place rewritten/new bullets in correct roles; keep other real bullets.\nFor top 2-3 roles set highlight to best single measurable Signature Win sentence.\nFor older/less relevant roles set condensed:true and omit bullets, but still apply any approved title change for that role.\nReturn JSON exactly:\n{"name":"","tagline":"short italic descriptor","contact":"City, ST \u00B7 phone \u00B7 email \u00B7 linkedin","summary":"2-3 factual sentences tuned to the job","experience":[{"title":"","company":"","location":"","dates":"","datesFull":"","highlight":"","condensed":false,"bullets":[""]}],"skills":[""],"education":[{"degree":"","sub":""}],"certifications":[""]}';
-    callClaudeAndParse(SYS_B, splitForCache(user, 'ORIGINAL MATERIALS:\n' + kbText()), ASSEMBLE_MAX_TOKENS, 'assemble').then(function(parsed) {
+    var user = 'CANDIDATE MATERIALS:\n' + kbText() + '\nAPPROVED TITLE CHANGES: ' + JSON.stringify(titles) + '\nAPPROVED REWRITTEN BULLETS: ' + JSON.stringify(bullets) + '\nAPPROVED NEW BULLETS: ' + JSON.stringify(news) + '\nFINAL SKILLS: ' + JSON.stringify(skills) + '\n\nBuild the complete r\u00E9sum\u00E9. Use approved titles \u2014 apply them to matching roles whether the role is condensed or not (a condensed row still shows the title, just without bullets). Place rewritten/new bullets in correct roles; keep other real bullets.\nFor top 2-3 roles set highlight to best single measurable Signature Win sentence.\nFor older/less relevant roles set condensed:true and omit bullets, but still apply any approved title change for that role.\nReturn JSON exactly:\n{"name":"","tagline":"short italic descriptor","contact":"City, ST \u00B7 phone \u00B7 email \u00B7 linkedin","summary":"2-3 factual sentences tuned to the job","experience":[{"title":"","company":"","location":"","dates":"","datesFull":"","highlight":"","condensed":false,"bullets":[""]}],"skills":[""],"education":[{"degree":"","sub":""}],"certifications":[""]}';
+    callClaudeAndParse(SYS_B, splitForCache(user, materialsBlock()), ASSEMBLE_MAX_TOKENS, 'assemble').then(function(parsed) {
       LAST_RESUME = parsed;
       dedupeHighlightBullets(LAST_RESUME);
       if (Array.isArray(LAST_RESUME.skills)) { LAST_RESUME.skills = LAST_RESUME.skills.filter(function(x) { return !isDegreeSkill(x, LAST_RESUME.education); }); }

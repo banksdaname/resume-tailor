@@ -27,12 +27,12 @@ function v(name) {
   return m[0].trim() + '\n';
 }
 
-// The `var user = '...';` prompt line that starts with `startsWith`.
-function promptLine(startsWith) {
-  const re = new RegExp("\\n\\s*var user = '" + startsWith.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "[^\\n]*\\n");
-  const m = src.match(re);
-  if (!m) throw new Error('prompt not found: ' + startsWith);
-  return m[0].trim();
+// The `var user = '...';` prompt line that contains `marker` (a phrase only
+// that prompt has, e.g. 'TARGET JOB DESCRIPTION' or 'APPROVED TITLE CHANGES').
+function promptLine(marker) {
+  const lines = src.split('\n').filter((l) => /^\s*var user = '/.test(l) && l.includes(marker));
+  if (lines.length !== 1) throw new Error('expected one prompt containing ' + marker + ', found ' + lines.length);
+  return lines[0].trim();
 }
 
 // Résumé rendering: the five PDF styles, ATS text and the export file name.

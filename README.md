@@ -77,7 +77,7 @@ Your manager also checks for updates on its own, roughly once a day by default, 
 
 ### Prompt caching (next release)
 
-Tailor and Build now send your résumé materials and the instructions as cached blocks, so a second run within an hour reads them at a fraction of the input price. Nothing to do in the panel. Two optional steps:
+Tailor and Build now open with your résumé materials as one shared cached block, so Build, and any run within the hour after it, reads them at a fraction of the input price. Keep Tailor and Build on the same Effort (the default) so Build can reuse Tailor's cache. Nothing to do in the panel. Two optional steps:
 
 1. **Redeploy the Worker** (`npx wrangler deploy`) so the cost estimate knows each model's cache price. The userscript works with an older Worker; it just estimates cache reads at 10% of the input price.
 2. **Log cache hits** (only if you set up usage logging). In your D1 database's **Console**, run these one at a time:

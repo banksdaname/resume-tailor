@@ -19,8 +19,8 @@ const shared = [
   v('SYS_A'), v('SYS_B'),
   fn('capTokens'), fn('kbText'), fn('cleanJD'), fn('normalizePlaceholders'),
   v('DEGREE_WORD_RE'), v('DEGREE_ABBR_RE'), v('FIELD_RE'), fn('isDegreeSkill'),
-  'function analyzePrompt(jd) {\n  ' + promptLine('CANDIDATE MATERIALS') + '\n  return user;\n}',
-  'function assemblePrompt(titles, bullets, news, skills) {\n  ' + promptLine('ORIGINAL MATERIALS') + '\n  return user;\n}',
+  'function analyzePrompt(jd) {\n  ' + promptLine('TARGET JOB DESCRIPTION') + '\n  return user;\n}',
+  'function assemblePrompt(titles, bullets, news, skills) {\n  ' + promptLine('APPROVED TITLE CHANGES') + '\n  return user;\n}',
   renderParts(),
 ].join('\n');
 
