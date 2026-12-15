@@ -33,7 +33,9 @@ const WORKER_VERSION = '1.9.1';
  *   id            Anthropic API model ID
  *   name          Short display name
  *   note          Shown after the name in the dropdown
- *   rates         USD per million tokens { input, output } — used for the cost estimate
+ *   rates         USD per million tokens { input, output, cacheRead } — used for the cost
+ *                 estimate. cacheRead is the prompt-cache read price; omit it and the
+ *                 userscript assumes 10% of input.
  *   efforts       Effort levels the model accepts ([] = model doesn't support effort)
  *   defaultEffort What the API uses when effort is omitted (informational)
  * replaced: models no longer offered → what to use instead. Applied to saved
@@ -50,11 +52,11 @@ const MODEL_CONFIG = {
     { id: 'claude-haiku-5-5', name: 'Haiku 5.5', note: 'fastest + cheapest (~1¢/run)',
       rates: { input: 0.1, output: 0.5 }, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
     { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'fast + budget (~15¢/run)',
-      rates: { input: 2, output: 10 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },
+      rates: { input: 2, output: 10, cacheRead: 0.1 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },
     { id: 'claude-opus-5-5',  name: 'Opus 5.5',   note: 'recommended (~30¢/run)',
-      rates: { input: 4, output: 20 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
+      rates: { input: 4, output: 20, cacheRead: 0.2 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
     { id: 'claude-fable-5-2', name: 'Fable 5.2',  note: 'Mythos-class, most capable (~55¢/run)',
-      rates: { input: 8, output: 40 }, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },
+      rates: { input: 8, output: 40, cacheRead: 0.2 }, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },
   ],
   replaced: {
     'claude-sonnet-5': 'claude-sonnet-5-5',
@@ -225,6 +227,7 @@ async function logRun(env, info) {
   if (!env.DB) { return; } // D1 binding not configured — skip silently
 
   let stopReason = null, inputTokens = null, outputTokens = null, requestId = null;
+  let cacheReadTokens = null, cacheWriteTokens = null;
   let parseOk = 0, errorMessage = null;
 
   if (info.httpStatus >= 200 && info.httpStatus < 300) {
@@ -233,6 +236,8 @@ async function logRun(env, info) {
       stopReason = parsed.stop_reason || null;
       inputTokens = (parsed.usage && parsed.usage.input_tokens) || null;
       outputTokens = (parsed.usage && parsed.usage.output_tokens) || null;
+      cacheReadTokens = (parsed.usage && parsed.usage.cache_read_input_tokens) || 0;
+      cacheWriteTokens = (parsed.usage && parsed.usage.cache_creation_input_tokens) || 0;
       requestId = parsed.id || null;
       parseOk = 1;
     } catch (e) {
@@ -242,11 +247,7 @@ async function logRun(env, info) {
     errorMessage = 'HTTP ' + info.httpStatus + ': ' + info.responseText.slice(0, 500);
   }
 
-  await env.DB.prepare(
-    `INSERT INTO runs
-      (created_at, call_type, model, template, stop_reason, input_tokens, output_tokens, max_tokens_requested, request_id, parse_ok, error_message)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(
+  const values = [
     new Date().toISOString(),
     info.callType,
     info.requestedModel || null,
@@ -257,13 +258,26 @@ async function logRun(env, info) {
     info.maxTokensRequested || null,
     requestId,
     parseOk,
-    errorMessage
+    errorMessage,
     // job_title and company columns intentionally left NULL for now —
     // population is commented out pending a future privacy decision.
     // To enable: add job_title/company params here and to the INSERT
-    // column list and placeholders above, and have the userscript pass
+    // column list and placeholders below, and have the userscript pass
     // them in the request body the same way call_type/template are sent.
-  ).run();
+  ];
+  const cols = 'created_at, call_type, model, template, stop_reason, input_tokens, output_tokens, max_tokens_requested, request_id, parse_ok, error_message';
+  // Prompt-cache token counts go in two newer columns (README → Setting up
+  // usage logging). A table created before they existed rejects them, so
+  // fall back to the original columns rather than losing the log entry.
+  try {
+    await env.DB.prepare(
+      `INSERT INTO runs (${cols}, cache_read_tokens, cache_write_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(...values, cacheReadTokens, cacheWriteTokens).run();
+  } catch (e) {
+    await env.DB.prepare(
+      `INSERT INTO runs (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(...values).run();
+  }
 }
 
 // Constant-time comparison so response timing doesn't leak the token.

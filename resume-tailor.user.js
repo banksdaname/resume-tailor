@@ -1498,6 +1498,37 @@
     if (activeAbort) { activeAbort.abort(); activeAbort = null; }
   }
 
+  // Prompt caching. Tailor and Build resend the same instructions and the
+  // same résumé materials on every run; only the job and the approved edits
+  // change. Marking the end of each stable part lets Anthropic serve it from
+  // cache on the next run of that step instead of billing it in full. The
+  // D1 log shows ~60% of runs start within an hour of the previous one but
+  // only ~30% within five minutes, so the 1-hour lifetime is used: its
+  // write costs 2x (vs 1.25x) but most repeat runs would miss a 5-minute
+  // entry. Caching is a prefix match, so nothing that changes per run may
+  // sit before a marker. The cover letter's Polish is rare and its prompt is
+  // under the cacheable minimum, so it isn't marked.
+  var CACHED_CALLS = { analyze: true, assemble: true };
+  var CACHE_MARK = { type: 'ephemeral', ttl: '1h' };
+  function buildSystem(system, callType) {
+    if (!CACHED_CALLS[callType]) { return system; }
+    return [{ type: 'text', text: system, cache_control: CACHE_MARK }];
+  }
+  // `user` is a string, or [stablePart, perRunPart] from splitForCache().
+  function buildUserContent(user, callType) {
+    if (!Array.isArray(user)) { return user; }
+    if (!CACHED_CALLS[callType]) { return user.join(''); }
+    var blocks = [{ type: 'text', text: user[0], cache_control: CACHE_MARK }];
+    if (user[1]) { blocks.push({ type: 'text', text: user[1] }); }
+    return blocks;
+  }
+  // Splits a prompt into the part that repeats across runs (it starts with
+  // `stable`) and the part that doesn't. The prompt text sent is unchanged;
+  // it just goes as two blocks so the first can be cached.
+  function splitForCache(user, stable) {
+    return user.indexOf(stable) === 0 ? [stable, user.slice(stable.length)] : user;
+  }
+
   function callClaudeOnce(system, user, maxTok, callType) {
     if (!CFG.proxyUrl) { return Promise.reject(new Error('Set your Proxy URL in Settings first.')); }
     var url = CFG.proxyUrl.trim().replace(/\/+$/, '');
@@ -1513,7 +1544,8 @@
       headers: { 'content-type': 'application/json', 'x-proxy-token': CFG.proxyToken || '' },
       signal: activeAbort ? activeAbort.signal : undefined,
       body: JSON.stringify({
-        model: CFG.model, max_tokens: maxTok || 2500, system: system, messages: [{ role: 'user', content: user }],
+        model: CFG.model, max_tokens: maxTok || 2500,
+        system: buildSystem(system, callType), messages: [{ role: 'user', content: buildUserContent(user, callType) }],
         // Effort controls thinking depth. Wire format per Anthropic's docs:
         // a top-level output_config object. Chosen per step so Tailor and
         // Build can run at different depths, limited to levels the model
@@ -1564,11 +1596,19 @@
       }
       return res.json();
     }).then(function(data) {
-      var inputTokens = (data.usage && data.usage.input_tokens) || 0;
-      var outputTokens = (data.usage && data.usage.output_tokens) || 0;
+      var u = data.usage || {};
+      var inputTokens = u.input_tokens || 0;
+      var outputTokens = u.output_tokens || 0;
+      var cache = {
+        read: u.cache_read_input_tokens || 0,
+        // Writes are priced by lifetime; older responses only give the total.
+        write1h: (u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens) || 0,
+        write5m: (u.cache_creation && u.cache_creation.ephemeral_5m_input_tokens) || 0
+      };
+      if (!u.cache_creation && u.cache_creation_input_tokens) { cache.write1h = u.cache_creation_input_tokens; }
       // Price by the model that actually ran — the Worker may have swapped
       // a retired ID for its replacement.
-      recordRunCost(data.model || CFG.model, inputTokens, outputTokens);
+      recordRunCost(data.model || CFG.model, inputTokens, outputTokens, cache);
       // Newer models (Opus 5.5, Fable) can decline a request outright. The
       // response then has no usable text, so say so plainly instead of
       // letting it surface as a confusing JSON parse error.
@@ -1605,20 +1645,33 @@
   // back to the default model's rate as a reasonable estimate rather than
   // silently showing nothing.
   var sessionCostTotal = 0;
-  function estimateCost(model, inputTokens, outputTokens) {
+  // Cached input: a read costs the model's cacheRead rate (from the Worker's
+  // MODEL_CONFIG; 10% of input where it isn't given), a 1-hour write 2x the
+  // input rate and a 5-minute write 1.25x.
+  function estimateCost(model, inputTokens, outputTokens, cache) {
     var m = findModel(model) || findModel(MODEL_CONFIG.defaultModel) || MODEL_CONFIG.models[0];
     var rates = (m && m.rates) || { input: 0, output: 0 };
-    return (inputTokens / 1e6) * rates.input + (outputTokens / 1e6) * rates.output;
+    var c = cache || {};
+    var readRate = rates.cacheRead != null ? rates.cacheRead : rates.input * 0.1;
+    return (inputTokens / 1e6) * rates.input + (outputTokens / 1e6) * rates.output
+      + ((c.read || 0) / 1e6) * readRate
+      + ((c.write1h || 0) / 1e6) * rates.input * 2
+      + ((c.write5m || 0) / 1e6) * rates.input * 1.25;
   }
-  function recordRunCost(model, inputTokens, outputTokens) {
-    var cost = estimateCost(model, inputTokens, outputTokens);
+  function recordRunCost(model, inputTokens, outputTokens, cache) {
+    var c = cache || {};
+    var cost = estimateCost(model, inputTokens, outputTokens, c);
     sessionCostTotal += cost;
     var el = rt$('rt-hdCost');
     if (!el) { return; } // header not yet built on very first call (shouldn't happen, but defensive)
-    var totalTokens = inputTokens + outputTokens;
+    var written = (c.write1h || 0) + (c.write5m || 0);
+    var allIn = inputTokens + (c.read || 0) + written;
+    var totalTokens = allIn + outputTokens;
     el.textContent = '~$' + sessionCostTotal.toFixed(3) + ' est \u00B7 ' + totalTokens.toLocaleString() + ' tok';
     el.title = 'Estimated session total: ~$' + sessionCostTotal.toFixed(3)
-      + '. Last run: ' + inputTokens.toLocaleString() + ' in / ' + outputTokens.toLocaleString() + ' out.'
+      + '. Last run: ' + allIn.toLocaleString() + ' in / ' + outputTokens.toLocaleString() + ' out.'
+      + (c.read ? '\n' + c.read.toLocaleString() + ' input tokens came from the prompt cache (billed at a fraction of the input price).'
+        : written ? '\n' + written.toLocaleString() + ' input tokens were saved to the prompt cache, so the next run within an hour reads them cheaply.' : '')
       + '\nEstimate only \u2014 computed from published per-token rates.'
       + '\nStopped runs are NOT counted here, but may still be billed: cancelling closes the browser connection, it does not stop generation on Anthropic\'s side. Your D1 log records those runs.';
   }
@@ -1778,7 +1831,7 @@
     rt$('rt-analyzeStop').classList.remove('hidden');
     rt$('rt-match').classList.add('hidden');
     var user = 'CANDIDATE MATERIALS:\n' + kbText() + '\n\nTARGET JOB DESCRIPTION:\n' + cleanJD(jd) + '\n\nReturn JSON exactly:\n{\n  "allCompanies":["..."],\n  "targetJobTitle":"",\n  "targetCompany":"",\n  "match":{"startScore":0,"missingMustHaves":["..."]},\n  "titleSuggestions":[{"id":"t1","company":"","original":"","suggested":"","rationale":"","gain":0,"closes":""}],\n  "bulletRewrites":[{"id":"b1","company":"","original":"","rewritten":"","rationale":"","gain":0,"closes":""}],\n  "newBulletPrompts":[{"id":"n1","company":"","question":"Did you \u2026?","phrasingIfYes":"","blanks":[{"token":"","options":["..."]}],"readyMade":"","keywords":["..."],"rationale":"","gain":0,"closes":""}],\n  "skills":{"prioritized":["..."],"toAdd":[{"skill":"","note":"","gain":0,"closes":""}],"considerDropping":["..."]}\n}\nMax ~6 items per array, except allCompanies, which must be complete, and skills.toAdd, which may have up to 10. skills.prioritized = the candidate\'s real, JD-relevant skills, best first.';
-    callClaudeAndParse(SYS_A, user, ANALYZE_MAX_TOKENS, 'analyze').then(function(parsed) {
+    callClaudeAndParse(SYS_A, splitForCache(user, 'CANDIDATE MATERIALS:\n' + kbText()), ANALYZE_MAX_TOKENS, 'analyze').then(function(parsed) {
       ANALYSIS = parsed;
       LAST_JD = jd;
       (ANALYSIS.newBulletPrompts || []).forEach(function(n) { n.phrasingIfYes = normalizePlaceholders(n.phrasingIfYes); });
@@ -2433,7 +2486,7 @@
     var news = Object.values(DECISIONS.news).filter(function(d) { return d.status === 'approved'; }).map(function(d) { return d.text; });
     var skills = Array.from(DECISIONS.skills.keep).concat(Array.from(DECISIONS.skills.add));
     var user = 'ORIGINAL MATERIALS:\n' + kbText() + '\nAPPROVED TITLE CHANGES: ' + JSON.stringify(titles) + '\nAPPROVED REWRITTEN BULLETS: ' + JSON.stringify(bullets) + '\nAPPROVED NEW BULLETS: ' + JSON.stringify(news) + '\nFINAL SKILLS: ' + JSON.stringify(skills) + '\n\nBuild the complete r\u00E9sum\u00E9. Use approved titles \u2014 apply them to matching roles whether the role is condensed or not (a condensed row still shows the title, just without bullets). Place rewritten/new bullets in correct roles; keep other real bullets.\nFor top 2-3 roles set highlight to best single measurable Signature Win sentence.\nFor older/less relevant roles set condensed:true and omit bullets, but still apply any approved title change for that role.\nReturn JSON exactly:\n{"name":"","tagline":"short italic descriptor","contact":"City, ST \u00B7 phone \u00B7 email \u00B7 linkedin","summary":"2-3 factual sentences tuned to the job","experience":[{"title":"","company":"","location":"","dates":"","datesFull":"","highlight":"","condensed":false,"bullets":[""]}],"skills":[""],"education":[{"degree":"","sub":""}],"certifications":[""]}';
-    callClaudeAndParse(SYS_B, user, ASSEMBLE_MAX_TOKENS, 'assemble').then(function(parsed) {
+    callClaudeAndParse(SYS_B, splitForCache(user, 'ORIGINAL MATERIALS:\n' + kbText()), ASSEMBLE_MAX_TOKENS, 'assemble').then(function(parsed) {
       LAST_RESUME = parsed;
       dedupeHighlightBullets(LAST_RESUME);
       if (Array.isArray(LAST_RESUME.skills)) { LAST_RESUME.skills = LAST_RESUME.skills.filter(function(x) { return !isDegreeSkill(x, LAST_RESUME.education); }); }

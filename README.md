@@ -75,6 +75,20 @@ Your manager also checks for updates on its own, roughly once a day by default, 
 
 ## Updating from an earlier version
 
+### Prompt caching (next release)
+
+Tailor and Build now send your résumé materials and the instructions as cached blocks, so a second run within an hour reads them at a fraction of the input price. Nothing to do in the panel. Two optional steps:
+
+1. **Redeploy the Worker** (`npx wrangler deploy`) so the cost estimate knows each model's cache price. The userscript works with an older Worker; it just estimates cache reads at 10% of the input price.
+2. **Log cache hits** (only if you set up usage logging). In your D1 database's **Console**, run these one at a time:
+   ```sql
+   ALTER TABLE runs ADD COLUMN cache_read_tokens INTEGER;
+   ```
+   ```sql
+   ALTER TABLE runs ADD COLUMN cache_write_tokens INTEGER;
+   ```
+   Until you do, the Worker keeps logging everything else as before.
+
 ### Updating to 1.9.0
 
 1.9.0 locks your Worker with a shared secret. Do these steps **in this order**, or tailoring stops working until you finish:
@@ -150,7 +164,9 @@ The script can log call metadata — model, token usage, success/failure, and si
      parse_ok INTEGER,
      error_message TEXT,
      job_title TEXT,
-     company TEXT
+     company TEXT,
+     cache_read_tokens INTEGER,
+     cache_write_tokens INTEGER
    );
    ```
 3. Go to your Worker's **Settings → Bindings → Add binding → D1 database**. Set the variable name to `DB` and select `resume_tailor_logdb`.
