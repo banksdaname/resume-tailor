@@ -75,7 +75,7 @@ Your manager also checks for updates on its own, roughly once a day by default, 
 
 ## Updating from an earlier version
 
-### Prompt caching (next release)
+### Updating to 1.13.0 (prompt caching)
 
 Tailor and Build now open with your résumé materials as one shared cached block, so Build, and any run within the hour after it, reads them at a fraction of the input price. Keep Tailor and Build on the same Effort (the default) so Build can reuse Tailor's cache. Nothing to do in the panel. Two optional steps:
 

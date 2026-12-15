@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+**Redeploy your Worker** (`npx wrangler deploy`, or paste in the new `cloudflare-worker-proxy.js`). The script works with the old one, but the cost estimate and cache logging need the new Worker.
+
+- **Tailor and Build cost less.** Your résumé materials are now saved in Anthropic's prompt cache for an hour, so a Build that follows its Tailor, or another Tailor within the hour, reads them at a small fraction of the normal input price. Keep Tailor and Build on the same Effort (the default) so Build can reuse Tailor's cache. The prompts themselves are unchanged.
+- **The cost estimate counts cached tokens.** Its tooltip says when a run read from the cache or saved to it, and cached tokens are priced at their real rates.
+- **Cache hits are logged.** If you use D1 logging, add the two new columns (README → Updating from an earlier version) and each run records its cached tokens.
+
 ## 1.12.6
 
 - **The bubble's X now closes the panel too.** If the panel was open and you clicked the X on the RT bubble, the bubble only turned grey and the panel stayed on screen. The X now closes the panel (if it is open) and greys the bubble.

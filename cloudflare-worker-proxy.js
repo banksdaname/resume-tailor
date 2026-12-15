@@ -26,7 +26,7 @@
  * no userscript update needed. See RELEASING.md / the /model-watch command.
  */
 
-const WORKER_VERSION = '1.9.1';
+const WORKER_VERSION = '1.10.0';
 
 /* ==================== MODEL CONFIG (single source of truth) ====================
  * models[]:
