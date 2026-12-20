@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Résumé Tailor
 // @namespace    banksdaname
-// @version      1.13.0
+// @version      1.13.1
 // @updateURL    https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @downloadURL  https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @description  Tailor your résumé to any job posting. Styled PDF + ATS plain text, plus a matching cover letter.
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var SCRIPT_VERSION = '1.13.0';
+  var SCRIPT_VERSION = '1.13.1';
 
   /* ============ LinkedIn paste helper — runs only on linkedin.com/in/* pages
      opened by the "Grab from LinkedIn" button (identified by #rt_grab).
@@ -542,6 +542,8 @@
   var kbCard = mkCard(kbH2, ap(mk('p', { cls: 'desc' }), document.createTextNode('Add your background once \u2014 saved locally in this browser.')), kbForm, kbSummary);
 
   // JD card
+  // Tall by default so a grabbed posting can be read and edited without resizing.
+  var jdTa = mkTa('rt-jd', '6', 'Paste the job description\u2026'); jdTa.style.height = '50vh';
   var grabBtn = mkBtn('ghost', 'rt-grab', 'Grab from this page'); grabBtn.style.cssText = 'padding:7px 12px;font-size:12.5px';
   var analyzeBtn = mkBtn('primary', 'rt-analyze', 'Tailor my r\u00E9sum\u00E9');
   // Stop button sits beside the primary action and is only shown while a
@@ -554,7 +556,7 @@
     ap(mk('h2'), document.createTextNode('\uD83C\uDFAF Step 1 \u00B7 Job description')),
     ap(mk('p', { cls: 'desc' }), document.createTextNode('Grab it off this page, or paste it in.')),
     mkRow(grabBtn),
-    mkTa('rt-jd', '6', 'Paste the job description\u2026'),
+    jdTa,
     ap(mk('div', { cls: 'row' }), analyzeBtn, analyzeStopBtn),
     mk('div', { id: 'rt-analyzeErr' })
   );

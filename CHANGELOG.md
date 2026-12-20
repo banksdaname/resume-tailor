@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- **More room to edit the job description.** The box is now about half the height of your window, so a grabbed posting is easier to read and edit. You can still drag its corner to resize it.
+
 ## 1.13.0
 
 **Redeploy your Worker** (`npx wrangler deploy`, or paste in the new `cloudflare-worker-proxy.js`). The script works with the old one, but the cost estimate and cache logging need the new Worker.
