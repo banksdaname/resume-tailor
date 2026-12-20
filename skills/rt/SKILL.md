@@ -146,7 +146,7 @@ Rules:
 1. Save the JSON as `resume.json`.
 2. Run `node scripts/render.js resume.json <style>`, where style is `parser`
    unless Banks chose another one.
-3. It writes `<First>_<Last>_<Company>_<Title>_Resume.html` and a matching
+3. It writes `<First>_<Last>_<Company>_<Title>.html` and a matching
    `_ATS.txt`. Give Banks both files. Explain that opening the HTML in Chrome
    and choosing Print, then Save as PDF, gives the PDF. Turn headers and
    footers off and set margins to None.

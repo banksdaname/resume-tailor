@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Résumé Tailor
 // @namespace    banksdaname
-// @version      1.13.1
+// @version      1.13.2
 // @updateURL    https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @downloadURL  https://raw.githubusercontent.com/banksdaname/resume-tailor/main/resume-tailor.user.js
 // @description  Tailor your résumé to any job posting. Styled PDF + ATS plain text, plus a matching cover letter.
@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  var SCRIPT_VERSION = '1.13.1';
+  var SCRIPT_VERSION = '1.13.2';
 
   /* ============ LinkedIn paste helper — runs only on linkedin.com/in/* pages
      opened by the "Grab from LinkedIn" button (identified by #rt_grab).
@@ -3008,8 +3008,8 @@
     return (t && t.build) || buildEditorialHTML;
   }
 
-  // Builds "FirstName_LastName_Company_JobTitle_Resume" for the exported file
-  // name. Company is the hiring company extracted from the JD this run, with
+  // Builds "FirstName_LastName_Company_JobTitle" for the exported file
+  // name (other documents add a suffix, e.g. "_Cover_Letter"). Company is the hiring company extracted from the JD this run, with
   // trailing legal suffixes (Inc, LLC, Ltd...) removed; it's omitted if the JD
   // didn't state one (never taken from the résumé). Title fallback chain: the
   // job title extracted from the JD this run -> the candidate's own
@@ -3037,7 +3037,7 @@
     var resumeTitle = ((resume.experience || [])[0] || {}).title || '';
     var title = jdTitle || resumeTitle || '';
     var company = stripCompanySuffix((ANALYSIS && ANALYSIS.targetCompany || '').trim());
-    var parts = [first, last, company, title, kind || 'Resume'].map(slugifyFilenamePart).filter(Boolean);
+    var parts = [first, last, company, title, kind].map(slugifyFilenamePart).filter(Boolean);
     return parts.join('_') || kind || 'Resume';
   }
   // Injects a <title> tag right after <head> — this is what Chrome's print

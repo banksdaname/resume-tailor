@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2
+
+- **Shorter résumé file names.** Saved résumés are now named First_Last_Company_JobTitle, without "_Resume" at the end. Cover letters still end in "_Cover_Letter".
+
 ## 1.13.1
 
 - **More room to edit the job description.** The box is now about half the height of your window, so a grabbed posting is easier to read and edit. You can still drag its corner to resize it.
