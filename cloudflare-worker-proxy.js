@@ -26,7 +26,7 @@
  * no userscript update needed. See RELEASING.md / the /model-watch command.
  */
 
-const WORKER_VERSION = '1.10.0';
+const WORKER_VERSION = '1.10.1';
 
 /* ==================== MODEL CONFIG (single source of truth) ====================
  * models[]:
@@ -46,14 +46,18 @@ const WORKER_VERSION = '1.10.0';
  *   xhigh/max, since thinking and the answer share max_tokens).
  * ============================================================================= */
 const MODEL_CONFIG = {
-  updated: '2026-11-10',
-  defaultModel: 'claude-opus-5-5',
+  updated: '2026-12-21',
+  defaultModel: 'claude-opus-5-6',
   models: [
     { id: 'claude-haiku-5-5', name: 'Haiku 5.5', note: 'fastest + cheapest (~1¢/run)',
       rates: { input: 0.1, output: 0.5 }, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
+    { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', note: 'fast + budget (~15¢/run)',
+      rates: { input: 2, output: 10, cacheRead: 0.1 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
     { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'fast + budget (~15¢/run)',
       rates: { input: 2, output: 10, cacheRead: 0.1 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },
-    { id: 'claude-opus-5-5',  name: 'Opus 5.5',   note: 'recommended (~30¢/run)',
+    { id: 'claude-opus-5-6',  name: 'Opus 5.6',   note: 'recommended (~30¢/run)',
+      rates: { input: 4, output: 20, cacheRead: 0.2 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
+    { id: 'claude-opus-5-5',  name: 'Opus 5.5',   note: 'previous (~30¢/run)',
       rates: { input: 4, output: 20, cacheRead: 0.2 },  efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
     { id: 'claude-fable-5-2', name: 'Fable 5.2',  note: 'Mythos-class, most capable (~55¢/run)',
       rates: { input: 8, output: 40, cacheRead: 0.2 }, efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'high' },

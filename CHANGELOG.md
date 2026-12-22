@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 (Worker only)
+
+**Redeploy your Worker** (`npx wrangler deploy`, or paste in the new `cloudflare-worker-proxy.js`). The userscript needs no update.
+
+- **Opus 5.6 and Sonnet 5.6 are in the model list.** They cost the same as the 5.5 versions. Opus 5.6 is the new default for fresh installs; your saved model stays as it is until you pick 5.6 in the panel's Settings. Opus 5.5 and Sonnet 5.5 stay in the list. If a run on Opus 5.6 fails with a data-retention error, your Anthropic account doesn't allow 30-day retention; switch back to Opus 5.5.
+
 ## 1.13.2
 
 - **Shorter résumé file names.** Saved résumés are now named First_Last_Company_JobTitle, without "_Resume" at the end. Cover letters still end in "_Cover_Letter".
